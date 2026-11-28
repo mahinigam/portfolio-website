@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { projectsData, skillMatrix } from '../src/data/projectsData.ts'
+import { projectsData, skillMatrix } from '../../src/data/projectsData.ts'
 
 test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote', () => {
   const ids = projectsData.map(({ id }) => id)
