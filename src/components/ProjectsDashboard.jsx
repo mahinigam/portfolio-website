@@ -46,31 +46,42 @@ function BalancedDetail({ project }) {
   return (
     <m.div
       key={project.id}
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.32, ease: [0.25, 1, 0.5, 1] }}
-      className="flex min-h-full flex-col justify-between gap-14 p-8 md:p-10 lg:p-14"
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+      className="flex min-h-full flex-col justify-between gap-10 p-8 md:p-10 lg:p-12"
     >
       <div>
-        <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.24em] text-zinc-600">{project.type}</p>
-        <h3 className="max-w-3xl text-4xl font-medium tracking-normal text-terminal-text md:text-6xl">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-terminal-hairline pb-4">
+          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-zinc-600">
+            {project.index} // {project.type}
+          </p>
+          <ProjectLinks project={project} />
+        </div>
+        <h3 className="max-w-3xl text-4xl font-medium tracking-normal text-terminal-text md:text-5xl lg:text-6xl">
           {project.name}
         </h3>
-        <p className="mt-8 max-w-3xl text-base leading-8 text-zinc-700 md:text-lg md:leading-9">
+        <p className="mt-6 max-w-3xl text-base leading-8 text-zinc-700 md:text-lg md:leading-8">
           {project.utility}
         </p>
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_0.9fr] lg:items-end">
+      <div className="space-y-8">
         <div>
-          <p className="mb-5 font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-600">STACK_TRACE</p>
-          <p className="text-sm leading-7 text-zinc-700">{project.stack.join(' · ')}</p>
+          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-600">STACK_TRACE</p>
+          <div className="flex flex-wrap gap-2">
+            {project.stack.map((tech) => (
+              <span
+                key={tech}
+                className="border border-terminal-hairline bg-white/45 px-2.5 py-1 font-mono text-[11px] text-zinc-700"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="space-y-7">
-          <MetricsTable metrics={project.metrics} />
-          <ProjectLinks project={project} />
-        </div>
+        <MetricsTable metrics={project.metrics} />
       </div>
     </m.div>
   )
@@ -191,18 +202,18 @@ function DesktopDashboard() {
   return (
     <div
       ref={containerRef}
-      className="relative hidden min-h-[860px] overflow-hidden border-y border-terminal-hairline bg-terminal-ink/78 md:block"
+      className="relative hidden min-h-[680px] overflow-hidden border-y border-terminal-hairline bg-terminal-ink/78 md:block"
     >
       <div
         className="absolute inset-y-0 left-0 overflow-y-auto"
         style={{ width: `${leftWidth}%` }}
       >
-        <div className="flex h-full flex-col justify-between p-8 lg:p-10">
+        <div className="flex h-full flex-col justify-between p-6 lg:p-8">
           <div>
-            <p className="mb-6 font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-600">
+            <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-600">
               LEFT_INDEX
             </p>
-            <div role="tablist" aria-label="Projects" className="space-y-1">
+            <div role="tablist" aria-label="Projects" className="space-y-0.5">
               {projectsData.map((project, index) => {
                 const active = project.id === activeId
                 return (
@@ -216,8 +227,8 @@ function DesktopDashboard() {
                     onMouseEnter={() => setActiveId(project.id)}
                     onClick={() => setActiveId(project.id)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
-                    className={`grid w-full items-center gap-5 border-b border-terminal-hairline py-3.5 text-left terminal-transition ${
-                      mode === 'aggressive-canvas' ? 'grid-cols-1' : 'grid-cols-[42px_1fr]'
+                    className={`grid w-full items-center gap-4 border-b border-terminal-hairline py-2.5 text-left terminal-transition ${
+                      mode === 'aggressive-canvas' ? 'grid-cols-1' : 'grid-cols-[36px_1fr]'
                     } ${active ? 'relative paper-glass paper-gloss text-terminal-text' : 'text-zinc-600 hover:text-zinc-800'}`}
                   >
                     <span className="font-mono text-xs tracking-[0.24em]">{project.index}</span>
@@ -339,9 +350,9 @@ function MobileDashboard() {
 
 export default function ProjectsDashboard() {
   return (
-    <section id="work" className="px-5 py-16 md:px-10 md:py-36">
+    <section id="work" className="px-5 py-12 md:px-10 md:py-20">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-8 md:mb-14">
+        <div className="mb-6 md:mb-10">
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-600">
             PROJECT_SHOWCASE
           </p>

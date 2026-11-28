@@ -127,12 +127,23 @@ a:focus-visible {
 }
 
 .paper-gloss:active {
-  transform: translateY(1px);
+  transform: scale(0.985) translateY(1px);
+}
+
+@media (hover: none) {
+  .paper-gloss:hover::after {
+    opacity: 0;
+  }
 }
 
 @layer utilities {
   .terminal-transition {
-    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    transition:
+      color 200ms var(--paper-ease),
+      background-color 200ms var(--paper-ease),
+      border-color 200ms var(--paper-ease),
+      opacity 200ms var(--paper-ease),
+      transform 180ms var(--paper-ease);
   }
 
   .terminal-grid {
