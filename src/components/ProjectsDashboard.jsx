@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import React, { useEffect, useState } from 'react'
+import { AnimatePresence, m } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { projectsData } from '../data/projectsData'
 import { useDraggableSplit } from '../hooks/useDraggableSplit'
@@ -44,7 +44,7 @@ function MetricsTable({ metrics }) {
 
 function BalancedDetail({ project }) {
   return (
-    <motion.div
+    <m.div
       key={project.id}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
@@ -72,7 +72,7 @@ function BalancedDetail({ project }) {
           <ProjectLinks project={project} />
         </div>
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -84,7 +84,7 @@ function JsonDetail({ project }) {
   }
 
   return (
-    <motion.div
+    <m.div
       key={`${project.id}-json`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -100,13 +100,13 @@ function JsonDetail({ project }) {
           {JSON.stringify(payload, null, 2)}
         </pre>
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 
 function CanvasDetail({ project }) {
   return (
-    <motion.div
+    <m.div
       key={`${project.id}-canvas`}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -136,7 +136,7 @@ function CanvasDetail({ project }) {
           </div>
         </div>
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -152,8 +152,41 @@ function ProjectDetail({ project, mode }) {
 
 function DesktopDashboard() {
   const [activeId, setActiveId] = useState(projectsData[0].id)
-  const { containerRef, leftWidth, mode, isDragging, beginDrag } = useDraggableSplit()
+  const { containerRef, leftWidth, mode, isDragging, beginDrag, nudgeSplit, resetSplit } = useDraggableSplit()
   const activeProject = projectsData.find((project) => project.id === activeId) ?? projectsData[0]
+
+  useEffect(() => {
+    const onSelectProject = (event) => {
+      if (event.detail) setActiveId(event.detail)
+    }
+    window.addEventListener('portfolio:select-project', onSelectProject)
+    return () => window.removeEventListener('portfolio:select-project', onSelectProject)
+  }, [])
+
+  const handleTabKeyDown = (event, index) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      const next = projectsData[(index + 1) % projectsData.length]
+      setActiveId(next.id)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      const prev = projectsData[(index - 1 + projectsData.length) % projectsData.length]
+      setActiveId(prev.id)
+    }
+  }
+
+  const handleSeparatorKeyDown = (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      nudgeSplit(-4)
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      nudgeSplit(4)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      resetSplit()
+    }
+  }
 
   return (
     <div
@@ -169,15 +202,20 @@ function DesktopDashboard() {
             <p className="mb-6 font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-600">
               LEFT_INDEX
             </p>
-            <div className="space-y-1">
-              {projectsData.map((project) => {
+            <div role="tablist" aria-label="Projects" className="space-y-1">
+              {projectsData.map((project, index) => {
                 const active = project.id === activeId
                 return (
                   <button
                     key={project.id}
+                    id={`project-tab-${project.id}`}
+                    role="tab"
+                    aria-selected={active}
+                    aria-controls="project-detail-panel"
                     type="button"
                     onMouseEnter={() => setActiveId(project.id)}
                     onClick={() => setActiveId(project.id)}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
                     className={`grid w-full items-center gap-5 border-b border-terminal-hairline py-3.5 text-left terminal-transition ${
                       mode === 'aggressive-canvas' ? 'grid-cols-1' : 'grid-cols-[42px_1fr]'
                     } ${active ? 'relative paper-glass paper-gloss text-terminal-text' : 'text-zinc-600 hover:text-zinc-800'}`}
@@ -204,8 +242,14 @@ function DesktopDashboard() {
 
       <button
         type="button"
+        role="separator"
+        aria-orientation="vertical"
         aria-label="Resize project dashboard"
+        aria-valuenow={Math.round(leftWidth)}
+        aria-valuemin={14}
+        aria-valuemax={68}
         onPointerDown={beginDrag}
+        onKeyDown={handleSeparatorKeyDown}
         className={`absolute top-0 z-20 h-full w-5 -translate-x-1/2 cursor-col-resize ${
           isDragging ? 'bg-terminal-text/5' : 'bg-transparent'
         }`}
@@ -221,6 +265,9 @@ function DesktopDashboard() {
       </button>
 
       <div
+        id="project-detail-panel"
+        role="tabpanel"
+        aria-labelledby={`project-tab-${activeProject.id}`}
         className="absolute inset-y-0 right-0 border-l border-terminal-hairline paper-glass"
         style={{ width: `${100 - leftWidth}%` }}
       >
@@ -233,6 +280,14 @@ function DesktopDashboard() {
 function MobileDashboard() {
   const [activeId, setActiveId] = useState(projectsData[0].id)
 
+  useEffect(() => {
+    const onSelectProject = (event) => {
+      if (event.detail) setActiveId(event.detail)
+    }
+    window.addEventListener('portfolio:select-project', onSelectProject)
+    return () => window.removeEventListener('portfolio:select-project', onSelectProject)
+  }, [])
+
   return (
     <div className="border-y border-terminal-hairline md:hidden">
       {projectsData.map((project) => {
@@ -241,6 +296,7 @@ function MobileDashboard() {
           <div key={project.id} className="border-b border-terminal-hairline last:border-b-0">
             <button
               type="button"
+              aria-expanded={active}
               onClick={() => setActiveId(active ? '' : project.id)}
               className={`grid w-full grid-cols-[42px_1fr] gap-4 px-0 py-6 text-left terminal-transition ${
                 active ? 'relative paper-glass paper-gloss' : ''
@@ -251,7 +307,7 @@ function MobileDashboard() {
             </button>
             <AnimatePresence initial={false}>
               {active && (
-                <motion.div
+                <m.div
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
@@ -266,12 +322,12 @@ function MobileDashboard() {
                     <div className="mt-7">
                       <MetricsTable metrics={project.metrics} />
                     </div>
-                    <p className="mt-7 text-sm leading-7 text-zinc-500">{project.stack.join(' · ')}</p>
+                    <p className="mt-7 text-sm leading-7 text-zinc-600">{project.stack.join(' · ')}</p>
                     <div className="mt-7">
                       <ProjectLinks project={project} />
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>

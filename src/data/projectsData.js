@@ -200,17 +200,22 @@ export const projectsData = [
 export const skillMatrix = [
   {
     number: '01',
-    domain: 'INTELLIGENCE',
-    items: ['XGBoost', 'PyTorch', 'Optuna', 'SHAP', 'Applied Statistics'],
+    domain: 'INTELLIGENCE & ML',
+    items: ['LightGBM', 'XGBoost', 'Scikit-learn', 'SHAP', 'Optuna', 'Gemini AI', 'TypeSafe Jev'],
   },
   {
     number: '02',
-    domain: 'SYSTEMS',
-    items: ['Python', 'SQL', 'Power BI', 'ETL Pipelines', 'Git'],
+    domain: 'DATA & DISTRIBUTED',
+    items: ['Python', 'FastAPI', 'Redpanda', 'ClickHouse', 'PySpark', 'DuckDB', 'Neo4j', 'Redis', 'PostgreSQL', 'Firestore'],
   },
   {
     number: '03',
-    domain: 'ARCHITECTURE',
-    items: ['Data Structures', 'Algorithms', 'System Design'],
+    domain: 'INTERFACES & 3D',
+    items: ['React 19', 'Next.js 16', 'TypeScript', 'Three.js', 'WebGL', 'WebGPU', 'ONNX Web', 'Tailwind CSS'],
+  },
+  {
+    number: '04',
+    domain: 'SYSTEMS & RUNTIME',
+    items: ['Rust', 'Tree-sitter', 'Swift', 'Lua', 'Docker', 'Cloud Run'],
   },
 ]

@@ -33,7 +33,7 @@ export default function Footer() {
                   rel={link.label !== 'EMAIL' ? 'noreferrer' : undefined}
                   onMouseEnter={() => setFocused(link.label)}
                   className={`inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.24em] terminal-transition ${
-                    dimmed ? 'text-zinc-700' : 'text-zinc-500 hover:text-terminal-text'
+                    dimmed ? 'text-zinc-700' : 'text-zinc-600 hover:text-terminal-text'
                   }`}
                 >
                   {link.label} <ArrowUpRight size={13} />

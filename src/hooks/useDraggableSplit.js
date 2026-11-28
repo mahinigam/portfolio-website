@@ -7,6 +7,10 @@ function easeOutCubic(t) {
   return 1 - Math.pow(1 - t, 3)
 }
 
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 export function useDraggableSplit() {
   const containerRef = useRef(null)
   const animationRef = useRef(null)
@@ -26,8 +30,23 @@ export function useDraggableSplit() {
     setLeftWidth(clamp(next, 14, 68))
   }, [])
 
+  const nudgeSplit = useCallback((delta) => {
+    cancelAnimationFrame(animationRef.current)
+    setLeftWidth((current) => clamp(current + delta, 14, 68))
+  }, [])
+
+  const resetSplit = useCallback(() => {
+    cancelAnimationFrame(animationRef.current)
+    setLeftWidth(NASH_WIDTH)
+  }, [])
+
   const snapToEquilibrium = useCallback(() => {
     cancelAnimationFrame(animationRef.current)
+    if (prefersReducedMotion()) {
+      setLeftWidth(NASH_WIDTH)
+      return
+    }
+
     const startedAt = performance.now()
     const startWidth = leftWidth
     const duration = 1500
@@ -80,5 +99,7 @@ export function useDraggableSplit() {
     mode,
     isDragging,
     beginDrag,
+    nudgeSplit,
+    resetSplit,
   }
 }

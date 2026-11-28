@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 
 const navItems = [
   { name: 'ARCH', href: '#architecture' },
@@ -19,14 +19,16 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const scrollToSection = (href) => {
+  const scrollToSection = (event, href) => {
+    event.preventDefault()
     const target = document.querySelector(href)
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     setIsOpen(false)
   }
 
   return (
-    <motion.nav
+    <m.nav
+      aria-label="Primary"
       initial={{ opacity: 0, y: -16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] }}
@@ -35,32 +37,34 @@ export default function Navbar() {
       }`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between">
-        <button
-          type="button"
-          onClick={() => scrollToSection('#hero')}
+        <a
+          href="#hero"
+          onClick={(event) => scrollToSection(event, '#hero')}
           className="font-mono text-[11px] font-semibold tracking-[0.28em] text-terminal-text terminal-transition"
         >
           MN//SYS
-        </button>
+        </a>
 
         <div className="hidden items-center gap-10 md:flex">
           {navItems.map((item) => (
-            <button
+            <a
               key={item.name}
-              type="button"
-              onClick={() => scrollToSection(item.href)}
-              className="font-mono text-[10px] tracking-[0.24em] text-zinc-500 terminal-transition hover:text-terminal-text"
+              href={item.href}
+              onClick={(event) => scrollToSection(event, item.href)}
+              className="font-mono text-[10px] tracking-[0.24em] text-zinc-600 terminal-transition hover:text-terminal-text"
             >
               {item.name}
-            </button>
+            </a>
           ))}
         </div>
 
         <button
           type="button"
           aria-label="Toggle navigation"
+          aria-expanded={isOpen}
+          aria-controls="mobile-nav"
           onClick={() => setIsOpen((value) => !value)}
-          className="text-zinc-500 terminal-transition hover:text-terminal-text md:hidden"
+          className="text-zinc-600 terminal-transition hover:text-terminal-text md:hidden"
         >
           {isOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
@@ -68,7 +72,8 @@ export default function Navbar() {
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <m.div
+            id="mobile-nav"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -77,19 +82,19 @@ export default function Navbar() {
           >
             <div className="flex flex-col gap-1 pt-5">
               {navItems.map((item) => (
-                <button
+                <a
                   key={item.name}
-                  type="button"
-                  onClick={() => scrollToSection(item.href)}
+                  href={item.href}
+                  onClick={(event) => scrollToSection(event, item.href)}
                   className="border-t border-terminal-hairline py-4 text-left font-mono text-[11px] tracking-[0.24em] text-zinc-700"
                 >
                   {item.name}
-                </button>
+                </a>
               ))}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
-    </motion.nav>
+    </m.nav>
   )
 }

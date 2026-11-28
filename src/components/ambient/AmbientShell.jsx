@@ -1,19 +1,24 @@
-import React from 'react'
-import { useRuntimeCounter } from '../../hooks/useRuntimeCounter'
+import React, { useRef } from 'react'
 import { useScrollVelocity } from '../../hooks/useScrollVelocity'
-
 import TelemetryLogs from './TelemetryLogs'
 import VelocityTimeline from './VelocityTimeline'
 
-export default function AmbientShell({ children }) {
-  const runtime = useRuntimeCounter()
-  const scroll = useScrollVelocity()
+function AmbientTelemetry() {
+  const lineRef = useRef(null)
+  const isAccelerating = useScrollVelocity(lineRef)
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-terminal-bg text-terminal-text terminal-grid">
+    <>
+      <VelocityTimeline lineRef={lineRef} />
+      <TelemetryLogs isAccelerating={isAccelerating} />
+    </>
+  )
+}
 
-      <VelocityTimeline progress={scroll.progress} intensity={scroll.intensity} />
-      <TelemetryLogs runtime={runtime} isAccelerating={scroll.isAccelerating} />
+export default function AmbientShell({ children }) {
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-terminal-bg text-terminal-text terminal-grid">
+      <AmbientTelemetry />
       <div className="relative z-10">
         {children}
       </div>

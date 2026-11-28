@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { projectsData } from '../src/data/projectsData.js'
+import { projectsData, skillMatrix } from '../src/data/projectsData.js'
 
 test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote', () => {
   const ids = projectsData.map(({ id }) => id)
@@ -21,4 +21,26 @@ test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote
     projectsData.map(({ index }) => index),
     ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'],
   )
+})
+
+test('skillMatrix entries are backed by projectsData stacks', () => {
+  assert.equal(skillMatrix.length, 4)
+  const aliases = {
+    'Gemini AI': ['gemini'],
+    'ONNX Web': ['onnx'],
+    'Tailwind CSS': ['tailwind'],
+    'Next.js 16': ['next.js'],
+  }
+  for (const row of skillMatrix) {
+    for (const skill of row.items) {
+      const matched = projectsData.some((p) =>
+        p.stack.some((entry) => {
+          const e = entry.toLowerCase()
+          const s = skill.toLowerCase()
+          return e === s || e.includes(s) || (aliases[skill]?.some((a) => e.includes(a)) ?? false)
+        }),
+      )
+      assert.equal(matched, true, `expected skill "${skill}" to match at least one project`)
+    }
+  }
 })

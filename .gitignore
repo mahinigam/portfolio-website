@@ -58,6 +58,7 @@ ehthumbs.db
 
 # Local design & agent workspaces
 DESIGN.md
+docs/plans/
 docs/specs/
 stitch/
 .superpowers/
