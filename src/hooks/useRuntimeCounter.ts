@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 
-export function useRuntimeCounter() {
+export function useRuntimeCounter(): number {
   const [runtime, setRuntime] = useState(0)
 
   useEffect(() => {
     const startedAt = performance.now()
-    let frameId
+    let frameId = 0
 
-    const tick = (now) => {
+    const tick = (now: number) => {
       setRuntime((now - startedAt) / 1000)
       frameId = requestAnimationFrame(tick)
     }

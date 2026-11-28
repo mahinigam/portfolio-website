@@ -1,6 +1,10 @@
-import React from 'react'
+import type { RefObject } from 'react'
 
-export default function VelocityTimeline({ lineRef }) {
+interface VelocityTimelineProps {
+  lineRef: RefObject<HTMLDivElement | null>
+}
+
+export default function VelocityTimeline({ lineRef }: VelocityTimelineProps) {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed right-0 top-0 z-40 h-dvh w-6">
       <div className="absolute right-0 top-0 h-full w-[3px] bg-zinc-200/50" />

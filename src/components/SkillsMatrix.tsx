@@ -1,16 +1,17 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { m } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { projectsData, skillMatrix } from '../data/projectsData'
+import type { Project } from '../types/portfolio'
 
-const SKILL_ALIASES = {
+const SKILL_ALIASES: Record<string, readonly string[]> = {
   'Gemini AI': ['gemini'],
   'ONNX Web': ['onnx'],
   'Tailwind CSS': ['tailwind'],
   'Next.js 16': ['next.js'],
 }
 
-function matchesSkill(stackEntry, skill) {
+function matchesSkill(stackEntry: string, skill: string): boolean {
   const entry = stackEntry.toLowerCase()
   const target = skill.toLowerCase()
   if (entry === target) return true
@@ -21,19 +22,19 @@ function matchesSkill(stackEntry, skill) {
   return entry.includes(target)
 }
 
-function getProjectsForSkill(skill) {
+function getProjectsForSkill(skill: string): Project[] {
   return projectsData.filter((project) =>
     project.stack.some((entry) => matchesSkill(entry, skill)),
   )
 }
 
 export default function SkillsMatrix() {
-  const [activeDomain, setActiveDomain] = useState('ALL')
-  const [selectedSkill, setSelectedSkill] = useState('Python')
-  const [hoveredSkill, setHoveredSkill] = useState(null)
+  const [activeDomain, setActiveDomain] = useState<string>('ALL')
+  const [selectedSkill, setSelectedSkill] = useState<string>('Python')
+  const [hoveredSkill, setHoveredSkill] = useState<string | null>(null)
 
   const skillEvidence = useMemo(() => {
-    const map = new Map()
+    const map = new Map<string, Project[]>()
     for (const row of skillMatrix) {
       for (const item of row.items) {
         map.set(item, getProjectsForSkill(item))
@@ -50,8 +51,8 @@ export default function SkillsMatrix() {
     [activeDomain],
   )
 
-  const jumpToProject = (projectId) => {
-    window.dispatchEvent(new CustomEvent('portfolio:select-project', { detail: projectId }))
+  const jumpToProject = (projectId: string) => {
+    window.dispatchEvent(new CustomEvent<string>('portfolio:select-project', { detail: projectId }))
     document.querySelector('#work')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 

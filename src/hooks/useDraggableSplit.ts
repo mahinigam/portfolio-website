@@ -1,47 +1,55 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import type { SplitMode } from '../types/portfolio'
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
+const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max)
 const NASH_WIDTH = 38
 
-function easeOutCubic(t) {
+function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3)
 }
 
-function prefersReducedMotion() {
+function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 export function useDraggableSplit() {
-  const containerRef = useRef(null)
-  const animationRef = useRef(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const animationRef = useRef<number | null>(null)
   const [leftWidth, setLeftWidth] = useState(NASH_WIDTH)
   const [isDragging, setIsDragging] = useState(false)
 
-  const mode = useMemo(() => {
+  const mode = useMemo<SplitMode>(() => {
     if (leftWidth > 50) return 'aggressive-index'
     if (leftWidth < 25) return 'aggressive-canvas'
     return 'balanced'
   }, [leftWidth])
 
-  const updateFromClientX = useCallback((clientX) => {
+  const cancelSnap = useCallback(() => {
+    if (animationRef.current !== null) {
+      cancelAnimationFrame(animationRef.current)
+      animationRef.current = null
+    }
+  }, [])
+
+  const updateFromClientX = useCallback((clientX: number) => {
     const rect = containerRef.current?.getBoundingClientRect()
     if (!rect) return
     const next = ((clientX - rect.left) / rect.width) * 100
     setLeftWidth(clamp(next, 14, 68))
   }, [])
 
-  const nudgeSplit = useCallback((delta) => {
-    cancelAnimationFrame(animationRef.current)
+  const nudgeSplit = useCallback((delta: number) => {
+    cancelSnap()
     setLeftWidth((current) => clamp(current + delta, 14, 68))
-  }, [])
+  }, [cancelSnap])
 
   const resetSplit = useCallback(() => {
-    cancelAnimationFrame(animationRef.current)
+    cancelSnap()
     setLeftWidth(NASH_WIDTH)
-  }, [])
+  }, [cancelSnap])
 
   const snapToEquilibrium = useCallback(() => {
-    cancelAnimationFrame(animationRef.current)
+    cancelSnap()
     if (prefersReducedMotion()) {
       setLeftWidth(NASH_WIDTH)
       return
@@ -51,7 +59,7 @@ export function useDraggableSplit() {
     const startWidth = leftWidth
     const duration = 1500
 
-    const animate = (now) => {
+    const animate = (now: number) => {
       const elapsed = clamp((now - startedAt) / duration, 0, 1)
       const eased = easeOutCubic(elapsed)
       setLeftWidth(startWidth + (NASH_WIDTH - startWidth) * eased)
@@ -62,19 +70,19 @@ export function useDraggableSplit() {
     }
 
     animationRef.current = requestAnimationFrame(animate)
-  }, [leftWidth])
+  }, [cancelSnap, leftWidth])
 
-  const beginDrag = useCallback((event) => {
+  const beginDrag = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
     event.preventDefault()
-    cancelAnimationFrame(animationRef.current)
+    cancelSnap()
     setIsDragging(true)
     updateFromClientX(event.clientX)
-  }, [updateFromClientX])
+  }, [cancelSnap, updateFromClientX])
 
   useEffect(() => {
     if (!isDragging) return undefined
 
-    const handleMove = (event) => updateFromClientX(event.clientX)
+    const handleMove = (event: PointerEvent) => updateFromClientX(event.clientX)
     const handleUp = () => {
       setIsDragging(false)
       snapToEquilibrium()
@@ -91,7 +99,7 @@ export function useDraggableSplit() {
     }
   }, [isDragging, snapToEquilibrium, updateFromClientX])
 
-  useEffect(() => () => cancelAnimationFrame(animationRef.current), [])
+  useEffect(() => () => cancelSnap(), [cancelSnap])
 
   return {
     containerRef,
