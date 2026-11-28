@@ -158,18 +158,18 @@ function DesktopDashboard() {
   return (
     <div
       ref={containerRef}
-      className="relative hidden min-h-[760px] overflow-hidden border-y border-terminal-hairline bg-terminal-ink/78 md:block"
+      className="relative hidden min-h-[860px] overflow-hidden border-y border-terminal-hairline bg-terminal-ink/78 md:block"
     >
       <div
-        className="absolute inset-y-0 left-0 overflow-hidden"
+        className="absolute inset-y-0 left-0 overflow-y-auto"
         style={{ width: `${leftWidth}%` }}
       >
         <div className="flex h-full flex-col justify-between p-8 lg:p-10">
           <div>
-            <p className="mb-10 font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-600">
+            <p className="mb-6 font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-600">
               LEFT_INDEX
             </p>
-            <div className="space-y-2">
+            <div className="space-y-1">
               {projectsData.map((project) => {
                 const active = project.id === activeId
                 return (
@@ -178,7 +178,7 @@ function DesktopDashboard() {
                     type="button"
                     onMouseEnter={() => setActiveId(project.id)}
                     onClick={() => setActiveId(project.id)}
-                    className={`grid w-full items-center gap-5 border-b border-terminal-hairline py-5 text-left terminal-transition ${
+                    className={`grid w-full items-center gap-5 border-b border-terminal-hairline py-3.5 text-left terminal-transition ${
                       mode === 'aggressive-canvas' ? 'grid-cols-1' : 'grid-cols-[42px_1fr]'
                     } ${active ? 'text-terminal-text' : 'text-zinc-600 hover:text-zinc-800'}`}
                   >
