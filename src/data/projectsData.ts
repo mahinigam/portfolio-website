@@ -1,4 +1,6 @@
-export const projectsData = [
+import type { Project, SkillDomain } from '../types/portfolio'
+
+export const projectsData: Project[] = [
   {
     id: 'codebase-cartographer',
     index: '01',
@@ -197,7 +199,7 @@ export const projectsData = [
   },
 ]
 
-export const skillMatrix = [
+export const skillMatrix: SkillDomain[] = [
   {
     number: '01',
     domain: 'INTELLIGENCE & ML',

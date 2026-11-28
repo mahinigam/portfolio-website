@@ -1,14 +1,14 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 
 const links = [
   { label: 'GITHUB', href: 'https://github.com/mahinigam' },
   { label: 'LINKEDIN', href: 'https://linkedin.com/in/mahinigam' },
   { label: 'EMAIL', href: 'mailto:i.mahinigam@gmail.com' },
-]
+] as const
 
 export default function Footer() {
-  const [focused, setFocused] = useState(null)
+  const [focused, setFocused] = useState<string | null>(null)
 
   return (
     <footer id="outro" className="px-5 pb-16 pt-16 md:px-10 md:pb-20 md:pt-20">
@@ -24,7 +24,7 @@ export default function Footer() {
             onMouseLeave={() => setFocused(null)}
           >
             {links.map((link) => {
-              const dimmed = focused && focused !== link.label
+              const dimmed = focused !== null && focused !== link.label
               return (
                 <a
                   key={link.label}

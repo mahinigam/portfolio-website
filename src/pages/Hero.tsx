@@ -1,4 +1,3 @@
-import React from 'react'
 import { m } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { projectsData, skillMatrix } from '../data/projectsData'
@@ -7,8 +6,8 @@ export default function Hero() {
   const liveDemos = projectsData.filter((project) => Boolean(project.demo))
   const flagship = projectsData[0]
 
-  const jumpToProject = (projectId) => {
-    window.dispatchEvent(new CustomEvent('portfolio:select-project', { detail: projectId }))
+  const jumpToProject = (projectId: string) => {
+    window.dispatchEvent(new CustomEvent<string>('portfolio:select-project', { detail: projectId }))
     document.querySelector('#work')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 

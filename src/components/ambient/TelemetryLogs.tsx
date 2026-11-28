@@ -1,7 +1,10 @@
-import React from 'react'
 import { useRuntimeCounter } from '../../hooks/useRuntimeCounter'
 
-export default function TelemetryLogs({ isAccelerating }) {
+interface TelemetryLogsProps {
+  isAccelerating: boolean
+}
+
+export default function TelemetryLogs({ isAccelerating }: TelemetryLogsProps) {
   const runtime = useRuntimeCounter()
 
   return (

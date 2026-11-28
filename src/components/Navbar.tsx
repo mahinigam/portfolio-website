@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { Menu, X } from 'lucide-react'
 import { AnimatePresence, m } from 'framer-motion'
 
@@ -6,7 +6,7 @@ const navItems = [
   { name: 'ARCH', href: '#architecture' },
   { name: 'WORK', href: '#work' },
   { name: 'OUT', href: '#outro' },
-]
+] as const
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
@@ -19,7 +19,7 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const scrollToSection = (event, href) => {
+  const scrollToSection = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     event.preventDefault()
     const target = document.querySelector(href)
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' })

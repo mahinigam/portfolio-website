@@ -1,28 +1,46 @@
+@import "tailwindcss";
+
 @font-face {
   font-family: 'Monaspace Argon';
-  src: url('https://cdn.jsdelivr.net/gh/githubnext/monaspace@v1.101/fonts/webfonts/MonaspaceArgon-Regular.woff2') format('woff2');
+  src: url('/fonts/MonaspaceArgon-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Monaspace Xenon';
-  src: url('https://cdn.jsdelivr.net/gh/githubnext/monaspace@v1.101/fonts/webfonts/MonaspaceXenon-Regular.woff2') format('woff2');
+  src: url('/fonts/MonaspaceXenon-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Monaspace Krypton';
-  src: url('https://cdn.jsdelivr.net/gh/githubnext/monaspace@v1.101/fonts/webfonts/MonaspaceKrypton-Regular.woff2') format('woff2');
+  src: url('/fonts/MonaspaceKrypton-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@theme {
+  --color-terminal-bg: #F7F5F0;
+  --color-terminal-ink: #111111;
+  --color-terminal-black: #000000;
+  --color-terminal-text: #1C1C1C;
+  --color-terminal-muted: #52525B;
+  --color-terminal-dim: #A1A1AA;
+  --color-terminal-line: rgba(28, 28, 28, 0.12);
+  --color-terminal-hairline: rgba(28, 28, 28, 0.08);
+
+  --font-sans: 'Inter', 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  --font-mono: 'Monaspace Argon', ui-monospace, monospace;
+  --font-argon: 'Monaspace Argon', ui-monospace, monospace;
+  --font-xenon: 'Monaspace Xenon', ui-monospace, monospace;
+  --font-krypton: 'Monaspace Krypton', ui-monospace, monospace;
+
+  --ease-terminal: cubic-bezier(0.25, 1, 0.5, 1);
+  --shadow-tracker: 0 0 18px rgba(28, 28, 28, 0.15);
+}
 
 :root {
   color-scheme: light;

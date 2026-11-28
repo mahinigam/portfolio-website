@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { projectsData, skillMatrix } from '../src/data/projectsData.js'
+import { projectsData, skillMatrix } from '../src/data/projectsData.ts'
 
 test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote', () => {
   const ids = projectsData.map(({ id }) => id)
@@ -11,6 +11,9 @@ test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote
   assert.equal(ids.includes('autonote'), false)
 
   const breakpoint = projectsData.find(({ id }) => id === 'breakpoint')
+  if (!breakpoint) {
+    assert.fail('expected breakpoint in projectsData')
+  }
   assert.equal(breakpoint.name, 'Breakpoint')
   assert.equal(breakpoint.repo, 'https://github.com/mahinigam/breakpoint')
   assert.equal(breakpoint.demo, 'https://mahinigam.github.io/breakpoint/')
@@ -25,7 +28,7 @@ test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote
 
 test('skillMatrix entries are backed by projectsData stacks', () => {
   assert.equal(skillMatrix.length, 4)
-  const aliases = {
+  const aliases: Record<string, readonly string[]> = {
     'Gemini AI': ['gemini'],
     'ONNX Web': ['onnx'],
     'Tailwind CSS': ['tailwind'],

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
+const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max)
 
-export function useScrollVelocity(lineRef) {
+export function useScrollVelocity(lineRef: RefObject<HTMLDivElement | null>): boolean {
   const previousY = useRef(typeof window === 'undefined' ? 0 : window.scrollY)
   const previousTime = useRef(typeof performance === 'undefined' ? 0 : performance.now())
   const targetVelocity = useRef(0)
@@ -11,11 +11,11 @@ export function useScrollVelocity(lineRef) {
   const [isAccelerating, setIsAccelerating] = useState(false)
 
   useEffect(() => {
-    let frameId = null
+    let frameId: number | null = null
     let running = false
 
-    const applyLineStyle = (progress, intensity) => {
-      const node = lineRef?.current
+    const applyLineStyle = (progress: number, intensity: number) => {
+      const node = lineRef.current
       if (!node) return
       const glow = 0.2 + intensity * 0.6
       node.style.height = `${progress * 100}%`

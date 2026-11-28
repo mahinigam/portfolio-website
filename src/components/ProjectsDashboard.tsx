@@ -1,17 +1,18 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { projectsData } from '../data/projectsData'
 import { useDraggableSplit } from '../hooks/useDraggableSplit'
+import type { MetricTuple, Project, SplitMode } from '../types/portfolio'
 
-function ProjectLinks({ project }) {
+function ProjectLinks({ project }: { project: Project }) {
   return (
     <div className="flex flex-wrap gap-4 font-mono text-[10px] uppercase tracking-[0.18em]">
       <a
         href={project.repo}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-2 text-zinc-700 terminal-transition hover:text-terminal-text"
+        className="paper-gloss inline-flex items-center gap-2 text-zinc-700 terminal-transition hover:text-terminal-text"
       >
         REPO <ArrowUpRight size={13} />
       </a>
@@ -20,7 +21,7 @@ function ProjectLinks({ project }) {
           href={project.demo}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 text-zinc-700 terminal-transition hover:text-terminal-text"
+          className="paper-gloss inline-flex items-center gap-2 text-zinc-700 terminal-transition hover:text-terminal-text"
         >
           DEMO <ArrowUpRight size={13} />
         </a>
@@ -29,7 +30,7 @@ function ProjectLinks({ project }) {
   )
 }
 
-function MetricsTable({ metrics }) {
+function MetricsTable({ metrics }: { metrics: readonly MetricTuple[] }) {
   return (
     <div className="w-full border-y border-terminal-hairline font-mono text-[11px]">
       {metrics.map(([label, value]) => (
@@ -42,7 +43,7 @@ function MetricsTable({ metrics }) {
   )
 }
 
-function BalancedDetail({ project }) {
+function BalancedDetail({ project }: { project: Project }) {
   return (
     <m.div
       key={project.id}
@@ -87,7 +88,7 @@ function BalancedDetail({ project }) {
   )
 }
 
-function JsonDetail({ project }) {
+function JsonDetail({ project }: { project: Project }) {
   const payload = {
     equilibrium: 'B',
     compression: 'AGGRESSIVE_INDEX',
@@ -115,7 +116,7 @@ function JsonDetail({ project }) {
   )
 }
 
-function CanvasDetail({ project }) {
+function CanvasDetail({ project }: { project: Project }) {
   return (
     <m.div
       key={`${project.id}-canvas`}
@@ -151,7 +152,7 @@ function CanvasDetail({ project }) {
   )
 }
 
-function ProjectDetail({ project, mode }) {
+function ProjectDetail({ project, mode }: { project: Project; mode: SplitMode }) {
   return (
     <AnimatePresence mode="wait">
       {mode === 'aggressive-index' && <JsonDetail project={project} />}
@@ -162,19 +163,20 @@ function ProjectDetail({ project, mode }) {
 }
 
 function DesktopDashboard() {
-  const [activeId, setActiveId] = useState(projectsData[0].id)
+  const [activeId, setActiveId] = useState<string>(projectsData[0].id)
   const { containerRef, leftWidth, mode, isDragging, beginDrag, nudgeSplit, resetSplit } = useDraggableSplit()
   const activeProject = projectsData.find((project) => project.id === activeId) ?? projectsData[0]
 
   useEffect(() => {
-    const onSelectProject = (event) => {
-      if (event.detail) setActiveId(event.detail)
+    const onSelectProject = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail
+      if (detail) setActiveId(detail)
     }
     window.addEventListener('portfolio:select-project', onSelectProject)
     return () => window.removeEventListener('portfolio:select-project', onSelectProject)
   }, [])
 
-  const handleTabKeyDown = (event, index) => {
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       const next = projectsData[(index + 1) % projectsData.length]
@@ -186,7 +188,7 @@ function DesktopDashboard() {
     }
   }
 
-  const handleSeparatorKeyDown = (event) => {
+  const handleSeparatorKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowLeft') {
       event.preventDefault()
       nudgeSplit(-4)
@@ -289,11 +291,12 @@ function DesktopDashboard() {
 }
 
 function MobileDashboard() {
-  const [activeId, setActiveId] = useState(projectsData[0].id)
+  const [activeId, setActiveId] = useState<string>(projectsData[0].id)
 
   useEffect(() => {
-    const onSelectProject = (event) => {
-      if (event.detail) setActiveId(event.detail)
+    const onSelectProject = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail
+      if (detail) setActiveId(detail)
     }
     window.addEventListener('portfolio:select-project', onSelectProject)
     return () => window.removeEventListener('portfolio:select-project', onSelectProject)
