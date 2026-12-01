@@ -7,6 +7,7 @@ import { evaluateIntroGate } from './components/bond-intro/bondIntro.logic'
 import Footer from './components/Footer'
 import { ModeProvider } from './components/ModeProvider'
 import Nav from './components/Nav'
+import { SnapTransitionProvider } from './components/snap-transition/SnapTransitionProvider'
 import { useMode } from './hooks/useMode'
 import { useRoute } from './hooks/useRoute'
 import CaseStudyView from './modes/CaseStudyView'
@@ -100,15 +101,17 @@ function App() {
     window.location.hostname !== '127.0.0.1'
 
   return (
-    <ModeProvider>
-      <Portfolio />
-      {isHosted && (
-        <>
-          <Analytics />
-          <SpeedInsights />
-        </>
-      )}
-    </ModeProvider>
+    <SnapTransitionProvider>
+      <ModeProvider>
+        <Portfolio />
+        {isHosted && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
+      </ModeProvider>
+    </SnapTransitionProvider>
   )
 }
 

@@ -32,8 +32,6 @@ export function readInitialMode(): Mode {
     } catch {
       // Storage can be unavailable in private modes.
     }
-
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'instrument'
   }
 
   return 'atlas'

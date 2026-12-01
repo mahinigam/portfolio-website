@@ -18,7 +18,7 @@
           }
         } catch (error) {}
         if (mode !== 'atlas' && mode !== 'instrument') {
-          mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'instrument' : 'atlas'
+          mode = 'atlas'
         }
         root.dataset.mode = mode
         root.style.colorScheme = mode === 'atlas' ? 'light' : 'dark'

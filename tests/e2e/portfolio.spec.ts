@@ -16,63 +16,23 @@ test.describe('Portfolio', () => {
     })
   })
 
-  test('mode switching disintegrates the full viewport within the rapid transition budget', async ({
+  test('mode switching disintegrates the full viewport and settles cleanly', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/?mode=atlas')
 
     const root = page.locator('html')
+    const canvas = page.getByTestId('snap-transition-canvas')
     const modeButton = page
       .getByRole('group', { name: 'View mode' })
       .getByRole('button', { name: 'Instrument' })
-    await modeButton.evaluate((button) => {
-      button.addEventListener(
-        'click',
-        () => {
-          const rootEl = document.documentElement
-          rootEl.dataset.testModeClickAt = String(performance.now())
-          let sawTransition = rootEl.hasAttribute('data-mode-transition')
-          const observer = new MutationObserver(() => {
-            if (rootEl.hasAttribute('data-mode-transition')) {
-              sawTransition = true
-            } else if (sawTransition) {
-              rootEl.dataset.testModeSettledAt = String(performance.now())
-              observer.disconnect()
-            }
-          })
-          observer.observe(rootEl, { attributes: true, attributeFilter: ['data-mode-transition'] })
-        },
-        { once: true },
-      )
-    })
+
     await modeButton.click()
-    const startedAt = Number(await root.getAttribute('data-test-mode-click-at'))
 
-    await expect(root).toHaveAttribute('data-mode-transition', /\d+/)
+    await expect(canvas).toBeVisible({ timeout: 500 })
     await expect(root).toHaveAttribute('data-mode', 'instrument')
-    await page.waitForFunction(
-      () =>
-        getComputedStyle(document.documentElement, '::view-transition-old(root)')
-          .animationName === 'mode-disintegrate',
-      undefined,
-      { timeout: 150 },
-    )
-    const transitionStyle = await page.evaluate(() => {
-      const oldMode = getComputedStyle(document.documentElement, '::view-transition-old(root)')
-      return { maskImage: oldMode.maskImage, animationDuration: oldMode.animationDuration }
-    })
-    expect(transitionStyle.maskImage).toContain('data:image/svg+xml')
-    expect(transitionStyle.animationDuration).toBe('0.42s')
-
-    await page.waitForFunction(
-      () => !document.documentElement.hasAttribute('data-mode-transition'),
-      undefined,
-      { timeout: 850 },
-    )
-    const settledAt = Number(await root.getAttribute('data-test-mode-settled-at'))
-
-    expect(settledAt - startedAt).toBeLessThan(850)
+    await expect(canvas).toHaveCount(0, { timeout: 6000 })
   })
 
   test('Shift+M still switches modes immediately for reduced-motion users', async ({ page }) => {
@@ -82,7 +42,16 @@ test.describe('Portfolio', () => {
     await page.locator('body').press('Shift+M')
 
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
-    await expect(page.locator('html')).not.toHaveAttribute('data-mode-transition')
+    await expect(page.getByTestId('snap-transition-canvas')).toHaveCount(0)
+  })
+
+  test('defaults to atlas mode when no query param or localStorage mode is set', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/')
+
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'atlas')
   })
 
   test('mode switching falls back when native view transitions are unavailable', async ({

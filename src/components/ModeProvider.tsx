@@ -9,7 +9,7 @@ import {
   readInitialMode,
   type ModeContextValue,
 } from '../hooks/modeContext'
-import { createParticleMask } from './particleMask'
+import { useSnapModeTransition } from './snap-transition/SnapTransitionProvider'
 
 const THEME_COLOR: Record<Mode, string> = {
   atlas: '#ECEBE7',
@@ -36,89 +36,41 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<Mode>(readInitialMode)
   const modeRef = useRef(mode)
   const pendingModeRef = useRef<Mode | null>(null)
-  const transitionId = useRef(0)
-  const viewTransitionRef = useRef<ViewTransition | null>(null)
+  const { triggerSnapTransition } = useSnapModeTransition()
 
-  const setMode = useCallback((next: Mode) => {
-    if (next === modeRef.current || next === pendingModeRef.current) return
+  const setMode = useCallback(
+    (next: Mode) => {
+      if (next === modeRef.current || pendingModeRef.current) return
 
-    const root = document.documentElement
-    const finishModeUpdate = () => {
-      pendingModeRef.current = null
-      modeRef.current = next
-      flushSync(() => {
-        setModeState(next)
-        writeModeToDom(next)
-        writeModeToUrl(next)
-      })
+      pendingModeRef.current = next
 
-      try {
-        window.localStorage.setItem(MODE_STORAGE_KEY, next)
-      } catch {
-        // Storage can be unavailable in private modes.
+      const commitModeChange = () => {
+        pendingModeRef.current = null
+        modeRef.current = next
+        flushSync(() => {
+          setModeState(next)
+          writeModeToDom(next)
+          writeModeToUrl(next)
+        })
+
+        try {
+          window.localStorage.setItem(MODE_STORAGE_KEY, next)
+        } catch {
+          // Storage can be unavailable in private modes.
+        }
       }
-    }
 
-    const viewTransitionDocument = document
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reducedMotion || !viewTransitionDocument.startViewTransition) {
-      finishModeUpdate()
-      return
-    }
-
-    viewTransitionRef.current?.skipTransition()
-    viewTransitionRef.current = null
-    root.removeAttribute('data-mode-transition')
-    root.style.removeProperty('--mode-transition-mask')
-
-    const id = ++transitionId.current
-    pendingModeRef.current = next
-    root.dataset.modeTransition = String(id)
-    root.style.setProperty(
-      '--mode-transition-mask',
-      createParticleMask(window.innerWidth, window.innerHeight, undefined, id),
-    )
-
-    let activeTransition: ViewTransition
-    try {
-      activeTransition = viewTransitionDocument.startViewTransition(finishModeUpdate)
-    } catch (error) {
-      root.removeAttribute('data-mode-transition')
-      root.style.removeProperty('--mode-transition-mask')
-      console.error('Could not start the mode transition.', error)
-      finishModeUpdate()
-      return
-    }
-
-    viewTransitionRef.current = activeTransition
-    const cleanup = () => {
-      if (viewTransitionRef.current !== activeTransition) return false
-      viewTransitionRef.current = null
-      root.removeAttribute('data-mode-transition')
-      root.style.removeProperty('--mode-transition-mask')
-      return true
-    }
-    void activeTransition.finished.then(cleanup, (error: unknown) => {
-      if (!cleanup()) return
-      console.error('The mode transition did not finish cleanly.', error)
-      if (modeRef.current !== next) finishModeUpdate()
-    })
-  }, [])
+      triggerSnapTransition(commitModeChange, {
+        windDirection: next === 'atlas' ? 'right-to-left' : 'left-to-right',
+      })
+    },
+    [triggerSnapTransition],
+  )
 
   const toggleMode = useCallback(
     () => setMode(modeRef.current === 'atlas' ? 'instrument' : 'atlas'),
     [setMode],
   )
-
-  useEffect(() => {
-    return () => {
-      const activeTransition = viewTransitionRef.current
-      viewTransitionRef.current = null
-      activeTransition?.skipTransition()
-      document.documentElement.removeAttribute('data-mode-transition')
-      document.documentElement.style.removeProperty('--mode-transition-mask')
-    }
-  }, [])
 
   useEffect(() => {
     writeModeToDom(mode)

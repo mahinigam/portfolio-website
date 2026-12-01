@@ -26,6 +26,7 @@ export default function ModeToggle({ compact = false }: { compact?: boolean }) {
           <button
             key={option.id}
             type="button"
+            data-testid="mode-switch-button"
             aria-pressed={active}
             title={`${option.label} view (Shift+M)`}
             onClick={() => handleClick(option.id)}
