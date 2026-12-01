@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { BondIntro } from './components/bond-intro/BondIntro'
@@ -41,6 +41,7 @@ function Portfolio() {
   const [animateReveal, setAnimateReveal] = useState(() => shouldPlayIntroOnMount())
   const [heroRevealed, setHeroRevealed] = useState(() => !shouldPlayIntroOnMount())
   const [introReplayKey, setIntroReplayKey] = useState(0)
+  const handleRevealStart = useCallback(() => setHeroRevealed(true), [])
   const project = projectId ? projectsData.find((item) => item.id === projectId) : undefined
 
   const revealClassName = animateReveal
@@ -51,7 +52,7 @@ function Portfolio() {
 
   return (
     <>
-      <BondIntro onRevealStart={() => setHeroRevealed(true)} replayKey={introReplayKey} />
+      <BondIntro onRevealStart={handleRevealStart} replayKey={introReplayKey} />
 
       <div className={revealClassName}>
         <a

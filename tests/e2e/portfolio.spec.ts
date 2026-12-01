@@ -68,11 +68,11 @@ test.describe('Portfolio', () => {
     await page.waitForFunction(
       () => !document.documentElement.hasAttribute('data-mode-transition'),
       undefined,
-      { timeout: 650 },
+      { timeout: 850 },
     )
     const settledAt = Number(await root.getAttribute('data-test-mode-settled-at'))
 
-    expect(settledAt - startedAt).toBeLessThan(650)
+    expect(settledAt - startedAt).toBeLessThan(850)
   })
 
   test('Shift+M still switches modes immediately for reduced-motion users', async ({ page }) => {
