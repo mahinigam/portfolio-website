@@ -1,6 +1,6 @@
 export type MetricTuple = readonly [label: string, value: string]
 
-export type Mode = 'atlas' | 'instrument'
+export type Mode = 'atlas'
 
 export type DomainId = 'ml' | 'data' | 'interface' | 'systems'
 

@@ -5,14 +5,14 @@ import { BondIntro } from './components/bond-intro/BondIntro'
 import { DEFAULT_BOND_INTRO_CONFIG } from './components/bond-intro/bondIntro.config'
 import { evaluateIntroGate } from './components/bond-intro/bondIntro.logic'
 import Footer from './components/Footer'
-import { ModeProvider } from './components/ModeProvider'
 import Nav from './components/Nav'
-import { SnapTransitionProvider } from './components/snap-transition/SnapTransitionProvider'
-import { useMode } from './hooks/useMode'
+import {
+  SnapTransitionProvider,
+  useSnapModeTransition,
+} from './components/snap-transition/SnapTransitionProvider'
 import { useRoute } from './hooks/useRoute'
 import CaseStudyView from './modes/CaseStudyView'
 import AtlasHome from './modes/atlas/AtlasHome'
-import InstrumentHome from './modes/instrument/InstrumentHome'
 import { projectsData } from './data/projectsData'
 
 function shouldPlayIntroOnMount(): boolean {
@@ -37,12 +37,18 @@ function shouldPlayIntroOnMount(): boolean {
 }
 
 function Portfolio() {
-  const { mode } = useMode()
   const { projectId, openProject, goHome } = useRoute()
+  const { triggerSnapTransition } = useSnapModeTransition()
   const [animateReveal, setAnimateReveal] = useState(() => shouldPlayIntroOnMount())
   const [heroRevealed, setHeroRevealed] = useState(() => !shouldPlayIntroOnMount())
   const [introReplayKey, setIntroReplayKey] = useState(0)
   const handleRevealStart = useCallback(() => setHeroRevealed(true), [])
+  const openProjectWithSnap = useCallback(
+    (id: string) => {
+      triggerSnapTransition(() => openProject(id), { windDirection: 'left-to-right' })
+    },
+    [triggerSnapTransition, openProject],
+  )
   const project = projectId ? projectsData.find((item) => item.id === projectId) : undefined
 
   const revealClassName = animateReveal
@@ -65,17 +71,15 @@ function Portfolio() {
 
         <Nav onNavigate={goHome} />
 
-        <main id="main" key={mode} className="mode-enter">
+        <main id="main">
           {project ? (
             <CaseStudyView
               project={project}
-              onBack={() => goHome(mode === 'atlas' ? 'index' : 'work')}
-              onOpen={openProject}
+              onBack={() => goHome('index')}
+              onOpen={openProjectWithSnap}
             />
-          ) : mode === 'atlas' ? (
-            <AtlasHome onOpen={openProject} />
           ) : (
-            <InstrumentHome onOpen={openProject} />
+            <AtlasHome onOpen={openProjectWithSnap} />
           )}
         </main>
 
@@ -86,9 +90,6 @@ function Portfolio() {
             setIntroReplayKey((k) => k + 1)
           }}
         />
-        <span aria-live="polite" className="sr-only">
-          {mode === 'atlas' ? 'Atlas view' : 'Instrument view'}
-        </span>
       </div>
     </>
   )
@@ -102,15 +103,13 @@ function App() {
 
   return (
     <SnapTransitionProvider>
-      <ModeProvider>
-        <Portfolio />
-        {isHosted && (
-          <>
-            <Analytics />
-            <SpeedInsights />
-          </>
-        )}
-      </ModeProvider>
+      <Portfolio />
+      {isHosted && (
+        <>
+          <Analytics />
+          <SpeedInsights />
+        </>
+      )}
     </SnapTransitionProvider>
   )
 }

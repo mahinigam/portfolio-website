@@ -1,13 +1,8 @@
 import { ArrowUpRight } from 'lucide-react'
-import { useMode } from '../hooks/useMode'
 import type { Project } from '../types/portfolio'
 
 export default function ProjectLinks({ project }: { project: Project }) {
-  const { mode } = useMode()
-  const labelClass =
-    mode === 'atlas'
-      ? 'font-display text-[13px] font-medium'
-      : 'font-data text-[12px]'
+  const labelClass = 'font-display text-[13px] font-medium'
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

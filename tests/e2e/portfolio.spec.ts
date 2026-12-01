@@ -16,70 +16,20 @@ test.describe('Portfolio', () => {
     })
   })
 
-  test('mode switching disintegrates the full viewport and settles cleanly', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/?mode=atlas')
-
-    const root = page.locator('html')
-    const canvas = page.getByTestId('snap-transition-canvas')
-    const modeButton = page
-      .getByRole('group', { name: 'View mode' })
-      .getByRole('button', { name: 'Instrument' })
-
-    await modeButton.click()
-
-    await expect(canvas).toBeVisible({ timeout: 500 })
-    await expect(root).toHaveAttribute('data-mode', 'instrument')
-    await expect(canvas).toHaveCount(0, { timeout: 6000 })
-  })
-
-  test('Shift+M still switches modes immediately for reduced-motion users', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/?mode=atlas')
-
-    await page.locator('body').press('Shift+M')
-
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
-    await expect(page.getByTestId('snap-transition-canvas')).toHaveCount(0)
-  })
-
-  test('defaults to atlas mode when no query param or localStorage mode is set', async ({
-    page,
-  }) => {
+  test('defaults to atlas mode even under dark color scheme', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/')
 
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'atlas')
   })
 
-  test('mode switching falls back when native view transitions are unavailable', async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(Document.prototype, 'startViewTransition', {
-        configurable: true,
-        value: undefined,
-      })
-    })
-    await page.goto('/?mode=atlas')
-
-    await page
-      .getByRole('group', { name: 'View mode' })
-      .getByRole('button', { name: 'Instrument' })
-      .click()
-
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
-    await expect(page.locator('html')).not.toHaveAttribute('data-mode-transition')
-  })
-
-  test('atlas renders, filters the index, switches to instrument, and opens a case study', async ({
+  test('atlas renders, filters the index, and opens a project plate with snap transition', async ({
     page,
   }) => {
     const errors = collectErrors(page)
 
-    await page.goto('/?mode=atlas')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/')
     await expect(page).toHaveTitle(/Mahi Nigam/)
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'atlas')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('legible')
@@ -98,35 +48,25 @@ test.describe('Portfolio', () => {
     await filters.getByRole('button', { name: 'All' }).click()
     await expect(index.getByText('GitPolis', { exact: true })).toBeVisible()
 
-    // The mode switch changes the lens, keeps the claim, and persists.
-    await page.getByRole('group', { name: 'View mode' }).getByRole('button', { name: 'Instrument' }).click()
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('legible')
-    await expect(page.getByRole('table')).toBeVisible()
-    expect(await page.evaluate(() => window.localStorage.getItem('mn.mode'))).toBe('instrument')
+    // Opening a plate triggers the snap transition and routes to the case study.
+    const canvas = page.getByTestId('snap-transition-canvas')
+    await page.getByRole('button', { name: /Open plate/i }).first().click()
+    await expect(canvas).toBeVisible({ timeout: 500 })
+    await expect(page).toHaveURL(/#\/work\//)
+    await expect(canvas).toHaveCount(0, { timeout: 6000 })
 
-    // Selecting a register row updates the detail panel.
-    await page.getByRole('table').getByText('Breakpoint').click()
-    const detail = page.locator('aside')
-    await expect(detail).toContainText('Breakpoint')
-    await expect(detail).toContainText('0.9584')
-
-    // Opening the report routes to the shared case study.
-    await detail.getByRole('button', { name: 'Open report' }).click()
-    await expect(page).toHaveURL(/#\/work\/breakpoint/)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Breakpoint')
-
-    // And back again.
-    await page.getByRole('button', { name: /Back to register/ }).click()
-    await expect(page).toHaveURL(/mode=instrument/)
-    await expect(page.getByRole('table')).toBeVisible()
+    // Back returns immediately to the Atlas index.
+    await page.getByRole('button', { name: /Back to the index/i }).first().click()
+    await expect(page.getByRole('img', { name: /chart of twelve systems/i })).toBeVisible()
 
     expect(errors).toEqual([])
   })
 
-  test('mobile: navigation, atlas chips, and the instrument system list', async ({ page }) => {
+  test('mobile: navigation and atlas chips open a project plate', async ({ page }) => {
+    const errors = collectErrors(page)
+
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/?mode=atlas')
+    await page.goto('/')
 
     const navToggle = page.getByRole('button', { name: 'Toggle navigation' })
     await expect(navToggle).toHaveAttribute('aria-expanded', 'false')
@@ -141,16 +81,12 @@ test.describe('Portfolio', () => {
     await chip.click()
     await expect(page.locator('#top').getByRole('heading', { name: 'GitPolis' })).toBeVisible()
 
-    // Instrument lists all twelve systems and opens one directly.
-    await navToggle.click()
-    await page.locator('#mobile-nav').getByRole('group', { name: 'View mode' }).getByRole('button', { name: 'Instrument' }).click()
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
-    await page.keyboard.press('Escape')
+    // Opening the active plate routes to its case study.
+    await page.locator('#top').getByRole('button', { name: /Open plate/i }).click()
+    await expect(page).toHaveURL(/#\/work\//)
+    await expect(page.getByRole('button', { name: /Back to the index/i }).first()).toBeVisible()
+    await expect(page.getByTestId('snap-transition-canvas')).toHaveCount(0, { timeout: 6000 })
 
-    const consoleList = page.locator('#top')
-    await expect(consoleList.getByRole('button', { name: /Chemiverse/ })).toBeVisible()
-    await consoleList.getByRole('button', { name: /GitPolis/ }).click()
-    await expect(page).toHaveURL(/#\/work\/gitpolis/)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('GitPolis')
+    expect(errors).toEqual([])
   })
 })

@@ -10,18 +10,8 @@
       (function () {
         var root = document.documentElement
         root.classList.add('js')
-        var mode = null
-        try {
-          mode = new URLSearchParams(window.location.search).get('mode')
-          if (mode !== 'atlas' && mode !== 'instrument') {
-            mode = window.localStorage.getItem('mn.mode')
-          }
-        } catch (error) {}
-        if (mode !== 'atlas' && mode !== 'instrument') {
-          mode = 'atlas'
-        }
-        root.dataset.mode = mode
-        root.style.colorScheme = mode === 'atlas' ? 'light' : 'dark'
+        root.dataset.mode = 'atlas'
+        root.style.colorScheme = 'light'
       })()
     </script>
 
@@ -30,7 +20,7 @@
     <meta name="title" content="Mahi Nigam — Systems, mapped" />
     <meta
       name="description"
-      content="Mahi Nigam is a software engineer working across machine learning, data infrastructure, and interface. Twelve shipped systems, read as an atlas or as an instrument."
+      content="Mahi Nigam is a software engineer working across machine learning, data infrastructure, and interface. Twelve shipped systems, read as an atlas."
     />
     <meta
       name="keywords"
@@ -51,7 +41,7 @@
     <meta property="og:title" content="Mahi Nigam — Systems, mapped" />
     <meta
       property="og:description"
-      content="Twelve shipped systems across machine learning, data, interface, and infrastructure — read as an atlas or as an instrument."
+      content="Twelve shipped systems across machine learning, data, interface, and infrastructure, read as an atlas."
     />
     <meta property="og:image" content="https://portfolio-website-gray-iota-78.vercel.app/og-image.jpeg" />
 
@@ -61,7 +51,7 @@
     <meta property="twitter:title" content="Mahi Nigam — Systems, mapped" />
     <meta
       property="twitter:description"
-      content="Twelve shipped systems across machine learning, data, interface, and infrastructure — read as an atlas or as an instrument."
+      content="Twelve shipped systems across machine learning, data, interface, and infrastructure, read as an atlas."
     />
     <meta property="twitter:image" content="https://portfolio-website-gray-iota-78.vercel.app/og-image.jpeg" />
 

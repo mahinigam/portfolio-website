@@ -55,22 +55,6 @@
   color-scheme: light;
 }
 
-:root[data-mode='instrument'] {
-  --bg: #171719;
-  --surface: #131217;
-  --raised: #212023;
-  --ink: #FFFFFF;
-  --muted: #8A8C92;
-  --line: #222224;
-  --line-strong: #3A3A3E;
-  --accent: #E8A33D;
-  --accent-ink: #17130B;
-  --font-display-stack: 'Public Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-text-stack: 'Public Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-data-stack: 'Monaspace Argon', ui-monospace, SFMono-Regular, monospace;
-  color-scheme: dark;
-}
-
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -191,66 +175,6 @@ html.js .reveal.is-shown {
   transform: none;
 }
 
-@keyframes mode-in {
-  from {
-    opacity: 0.4;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.mode-enter {
-  animation: mode-in 280ms var(--ease-out) both;
-}
-
-::view-transition-group(root) {
-  animation-duration: 420ms;
-}
-
-::view-transition-old(root) {
-  animation: mode-disintegrate 420ms var(--ease-out) both;
-  mask-image: var(--mode-transition-mask);
-  mask-mode: alpha;
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: 100% 100%;
-  transform-origin: center;
-  will-change: opacity, transform, mask-size;
-}
-
-::view-transition-new(root) {
-  animation: mode-reveal 420ms var(--ease-out) both;
-}
-
-@keyframes mode-disintegrate {
-  0% {
-    opacity: 1;
-    mask-size: 100% 100%;
-    transform: scale(1);
-  }
-  65% {
-    opacity: 1;
-    mask-size: 180% 180%;
-    transform: scale(1.005);
-  }
-  100% {
-    opacity: 0;
-    mask-size: 260% 260%;
-    transform: scale(1.015);
-  }
-}
-
-@keyframes mode-reveal {
-  0%,
-  20% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
 @keyframes edge-draw {
   from {
     stroke-dashoffset: var(--edge-length, 700);
@@ -362,12 +286,5 @@ html.js .reveal.is-shown {
   html.js .reveal {
     opacity: 1;
     transform: none;
-  }
-
-  ::view-transition-group(root),
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
   }
 }
