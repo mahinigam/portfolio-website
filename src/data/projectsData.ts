@@ -1,62 +1,132 @@
-import type { Project, SkillDomain } from '../types/portfolio'
+import type { Domain, Project } from '../types/portfolio'
 
-export const projectsData: Project[] = [
+export const domains: readonly Domain[] = [
+  {
+    id: 'ml',
+    label: 'Intelligence',
+    short: 'ML',
+    description: 'Models, calibration, and decision systems.',
+  },
+  {
+    id: 'data',
+    label: 'Data',
+    short: 'Data',
+    description: 'Graphs, streams, queues, and storage.',
+  },
+  {
+    id: 'interface',
+    label: 'Interface',
+    short: 'UI',
+    description: 'Maps, 3D surfaces, and interaction.',
+  },
+  {
+    id: 'systems',
+    label: 'Systems',
+    short: 'Sys',
+    description: 'Architecture, runtime, and delivery.',
+  },
+]
+
+export const projectsData: readonly Project[] = [
   {
     id: 'codebase-cartographer',
     index: '01',
     name: 'Codebase Cartographer',
-    type: 'STRUCTURAL FORENSICS ENGINE',
+    shortName: 'Cartographer',
+    claim: 'Turns a repository into a navigable graph of files, dependencies, and history.',
+    type: 'Structural forensics engine',
     utility:
-      'Transforms repositories into a navigable Neo4j knowledge graph of files, dependencies, and Git history. Features a hybrid structural + semantic risk model and a two-tier AI architecture—using TypeSafe Jev for deterministic classification and Gemini/Ollama for generative architectural reasoning.',
+      'Transforms repositories into a navigable Neo4j knowledge graph of files, dependencies, and Git history. Features a hybrid structural and semantic risk model and a two-tier AI architecture — TypeSafe Jev for deterministic classification and Gemini or Ollama for generative architectural reasoning.',
+    domain: 'data',
+    status: 'repo',
+    featured: true,
     stack: ['Next.js 16', 'React 19', 'TypeScript', 'Python', 'FastAPI', 'Rust', 'Tree-sitter', 'Neo4j', 'TypeSafe Jev', 'Gemini'],
     metrics: [
       ['Graph', 'files + symbols + imports'],
       ['History', 'up to 500 commits'],
       ['Search', 'Neo4j vector index'],
-      ['Jev Bonds', '10 structured decisions'],
+      ['Jev bonds', '10 structured decisions'],
     ],
     repo: 'https://github.com/mahinigam/codebase-cartographer',
+    schematic: 'graph',
+    caseStudy: {
+      problem:
+        'A repository is a graph, but most tools still show it as a file tree. Reviewers, new hires, and architects have to rebuild the relationships in their heads before they can ask a useful question.',
+      approach: [
+        'Parse files, imports, symbols, and Git history with Tree-sitter and Rust, then load the result into Neo4j.',
+        'Score structural and semantic risk with a hybrid model instead of a single heuristic.',
+        'Split AI work into deterministic classification with TypeSafe Jev and generative reasoning with Gemini or Ollama.',
+      ],
+      evidence:
+        'The graph makes dependency and history questions answerable in one traversal instead of a folder-by-folder search.',
+    },
   },
   {
     id: 'chemiverse',
     index: '02',
     name: 'Chemiverse',
-    type: 'CHEMICAL INTELLIGENCE ENGINE',
+    claim: 'Computes chemical behaviour from first principles, then lets you orbit it in 3D.',
+    type: 'Chemical intelligence engine',
     utility:
       'A periodic system and universal chemical reaction instrument powered by a first-principles computational engine. Computes multi-element feasibility, Pauling ionic character, VSEPR geometries, and 0 K–6000 K thermal states alongside interactive Three.js 3D quantum orbitals and crystal topologies.',
+    domain: 'interface',
+    status: 'repo',
+    featured: false,
     stack: ['JavaScript', 'Three.js', 'WebGL', 'HTML5', 'CSS3'],
     metrics: [
       ['Elements', '118 live states'],
       ['Thermal', '0 K – 6000 K'],
-      ['3D Engine', 'Three.js r128'],
+      ['3D engine', 'Three.js r128'],
       ['Solver', 'VSEPR + Pauling'],
     ],
     repo: 'https://github.com/mahinigam/chemiverse',
+    schematic: 'orbital',
   },
   {
     id: 'gitpolis',
     index: '03',
     name: 'GitPolis',
-    type: 'PROCEDURAL 3D GITHUB CITY',
+    claim: 'Grows a deterministic 3D city out of any GitHub profile.',
+    type: 'Procedural 3D GitHub city',
     utility:
-      'Turns any public GitHub profile into a deterministic, procedural 3D metropolis where repositories become municipal districts and commit histories extrude skyscrapers. Pairs a Three.js WebGL renderer with a Gemini 3.5 Flash AI Mayor engine and zero-cost Vercel serverless functions.',
+      'Turns any public GitHub profile into a deterministic, procedural 3D metropolis where repositories become municipal districts and commit histories extrude skyscrapers. Pairs a Three.js WebGL renderer with a Gemini AI mayor engine and zero-cost Vercel serverless functions.',
+    domain: 'interface',
+    status: 'live',
+    featured: true,
     stack: ['React 19', 'TypeScript', 'Three.js', 'Tailwind CSS v4', 'Vite', 'Gemini 3.5 Flash', 'Vercel'],
     metrics: [
       ['Rendering', 'Three.js WebGL'],
-      ['AI Engine', 'Gemini 3.5 Flash'],
+      ['AI engine', 'Gemini 3.5 Flash'],
       ['Layout', 'Deterministic seed'],
       ['Deploy', 'Vercel serverless'],
     ],
     repo: 'https://github.com/mahinigam/gitpolis',
     demo: 'https://gitpolis-tau.vercel.app',
+    plate: '/plates/gitpolis.jpg',
+    plateAlt: 'GitPolis showcase city: an isometric 3D city generated from a GitHub profile.',
+    schematic: 'graph',
+    caseStudy: {
+      problem:
+        'A GitHub profile is a list of repositories. It does not show the shape of a body of work: scale, activity, language mix, or how the pieces relate.',
+      approach: [
+        'Map repositories to districts and commits to building height with a deterministic seed, so the same profile always produces the same city.',
+        'Render the city with Three.js and keep the layout stable across visits.',
+        'Add an AI mayor layer for a written reading of the skyline, with a zero-cost serverless path.',
+      ],
+      evidence: 'The same profile becomes a repeatable visual object instead of a one-off render.',
+    },
   },
   {
     id: 'archatlas',
     index: '04',
     name: 'ArchAtlas',
-    type: 'SYSTEM DESIGN WORKBENCH',
+    claim: 'Maps system-design primitives into a live, testable topology.',
+    type: 'System design workbench',
     utility:
-      'An interactive FAANG system design knowledge map, live topology simulator, and distributed consensus workbench. Models queuing theory, Little’s Law latency amplification, Raft split-brain elections, LSM-Tree vs. B+Tree storage, and staff-level architecture linting.',
+      'An interactive FAANG system design knowledge map, live topology simulator, and distributed consensus workbench. Models queuing theory, Little’s Law latency amplification, Raft split-brain elections, LSM-Tree versus B+Tree storage, and staff-level architecture linting.',
+    domain: 'systems',
+    status: 'live',
+    featured: false,
     stack: ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS v4', 'SVG', 'Canvas'],
     metrics: [
       ['Curriculum', '25 modules'],
@@ -65,14 +135,22 @@ export const projectsData: Project[] = [
       ['Linter', 'SPOF & saturation'],
     ],
     repo: 'https://github.com/mahinigam/archatlas',
+    demo: 'https://archatlas-two.vercel.app',
+    plate: '/plates/archatlas.jpg',
+    plateAlt: 'ArchAtlas knowledge map with a connected systems-design graph.',
+    schematic: 'graph',
   },
   {
     id: 'breakpoint',
     index: '05',
     name: 'Breakpoint',
-    type: 'CREDIT-RISK DECISION SYSTEM',
+    claim: 'Prices credit risk by profit, not by a threshold.',
+    type: 'Credit-risk decision system',
     utility:
       'A calibrated credit-risk decision system training a 200-feature LightGBM model on 458,913 American Express customers. Calibrates out-of-fold probabilities and optimizes a constrained Grow / Hold / Restrict policy that beats binary minimax across every economic scenario.',
+    domain: 'ml',
+    status: 'live',
+    featured: true,
     stack: ['Python', 'LightGBM', 'Scikit-learn', 'SHAP', 'DuckDB', 'PyArrow', 'Tableau'],
     metrics: [
       ['Calibrated AUC', '0.9584'],
@@ -82,30 +160,65 @@ export const projectsData: Project[] = [
     ],
     repo: 'https://github.com/mahinigam/breakpoint',
     demo: 'https://mahinigam.github.io/breakpoint/',
+    plate: '/plates/breakpoint.jpg',
+    plateAlt: 'Breakpoint landing page with the headline Grow 60 percent, Hold 31 percent, Exit 9 percent.',
+    schematic: 'ring',
+    caseStudy: {
+      problem:
+        'Credit decisions are usually reduced to approve or decline at a single threshold, which hides the profit and regret behind the cut.',
+      approach: [
+        'Train a 200-feature LightGBM model on 458,913 American Express customers and calibrate out-of-fold probabilities.',
+        'Replace the binary threshold with a constrained Grow / Hold / Restrict policy.',
+        'Stress-test the policy across economic scenarios and report worst-case regret.',
+      ],
+      evidence:
+        'The policy beats binary minimax in every scenario tested, with a calibrated AUC of 0.9584.',
+      images: [
+        {
+          src: '/plates/breakpoint-action_policy_map.png',
+          alt: 'Action policy map showing the Grow, Hold, and Restrict regions across calibrated risk.',
+          caption: 'Action policy map',
+        },
+        {
+          src: '/plates/breakpoint-profit_curve_stress.png',
+          alt: 'Profit curve under a stress scenario comparing the three-action policy with a binary threshold.',
+          caption: 'Profit under stress',
+        },
+      ],
+    },
   },
   {
     id: 'disvent',
     index: '06',
     name: 'Disvent',
-    type: 'EVENT-STREAMING ENGINE',
+    claim: 'Streams financial events into a sub-second risk and analytics loop.',
+    type: 'Event-streaming engine',
     utility:
       'A real-time event-streaming and analytical engine designed for financial risk operations and fraud detection. Implements Avro-partitioned ingestion, stateful stream processing over sliding windows, low-latency OLAP serving, and a dual-route API.',
+    domain: 'data',
+    status: 'repo',
+    featured: false,
     stack: ['Redpanda', 'ClickHouse', 'PySpark', 'FastAPI', 'DuckDB', 'Prometheus', 'Grafana', 'Streamlit'],
     metrics: [
       ['Throughput', '2,500+ tx/sec'],
-      ['Risk Engine', '60s event-time'],
+      ['Risk engine', '60s event-time'],
       ['Analytics', 'Sub-second OLAP'],
       ['Tests', '28 passing'],
     ],
     repo: 'https://github.com/mahinigam/disvent',
+    schematic: 'stream',
   },
   {
     id: '4xl',
     index: '07',
     name: '4XL',
-    type: 'HYBRID IMAGE UPSCALING',
+    claim: 'Upscales images 4× on-device, with a server fallback when the device cannot.',
+    type: 'Hybrid image upscaling',
     utility:
-      'Performs 4x neural image upscaling through a privacy-first hybrid inference path: WebGPU/WASM in the browser when possible, server fallback when needed. Local mode keeps images on-device after the model cache is populated.',
+      'Performs 4x neural image upscaling through a privacy-first hybrid inference path: WebGPU or WASM in the browser when possible, server fallback when needed. Local mode keeps images on-device after the model cache is populated.',
+    domain: 'systems',
+    status: 'live',
+    featured: false,
     stack: ['React', 'Vite', 'ONNX Runtime Web', 'WebGPU', 'WASM', 'Gradio', 'Real-ESRGAN', 'nginx'],
     metrics: [
       ['Scale', '4x fixed'],
@@ -115,78 +228,106 @@ export const projectsData: Project[] = [
     ],
     repo: 'https://github.com/mahinigam/4xl',
     demo: 'https://huggingface.co/spaces/mahinigam/4xl',
+    schematic: 'upscale',
   },
   {
     id: 'ai-risk-manager',
     index: '08',
     name: 'AI Risk Manager',
-    type: 'FRAUD DEFENSE SYSTEM',
+    shortName: 'Risk Manager',
+    claim: 'Finds fraud rings by graph, then prices the decision by ROI.',
+    type: 'Fraud defense system',
     utility:
       'A production-grade fraud defense system combining merchant-level risk aggregation, NetworkX-powered abuse-ring graph analysis, ROI-optimized decision thresholding, and Gemini-backed threat intelligence reporting.',
+    domain: 'ml',
+    status: 'repo',
+    featured: false,
     stack: ['Python', 'NetworkX', 'Streamlit', 'LightGBM', 'XGBoost', 'Gemini 3.6 Flash', 'Optuna', 'SHAP'],
     metrics: [
       ['Datasets', '6.3M rows'],
-      ['Detection', 'Abuse-Ring Graph'],
+      ['Detection', 'Abuse-ring graph'],
       ['Inference', '<100ms target'],
       ['ROI', '93.9% net savings'],
     ],
     repo: 'https://github.com/mahinigam/ai-risk-manager',
+    schematic: 'ring',
   },
   {
     id: 'vocab',
     index: '09',
     name: 'Vocab',
-    type: 'IOS WORD GALAXY',
+    claim: 'Builds a personal word galaxy you can walk through.',
+    type: 'iOS word galaxy',
     utility:
       'A cinematic vocabulary journal for building a personal word graph with definitions, synonyms, and persistent local storage. The project focuses on interaction polish, tailored onboarding, and a constellation-style learning surface.',
+    domain: 'interface',
+    status: 'repo',
+    featured: false,
     stack: ['Swift', 'SwiftData', 'iOS 17', 'Xcode 15'],
     metrics: [
       ['Platform', 'iOS 17+'],
       ['Storage', 'SwiftData'],
       ['Language', 'Swift 5.9'],
-      ['Interface', 'graph-like UI'],
+      ['Interface', 'Graph-like UI'],
     ],
     repo: 'https://github.com/mahinigam/vocab',
+    schematic: 'constellation',
   },
   {
     id: 'aegismind',
     index: '10',
     name: 'AegisMind',
-    type: 'SERVERLESS DOCUMENT INTELLIGENCE',
+    claim: 'Grounds document answers back to the exact page and box.',
+    type: 'Serverless document intelligence',
     utility:
       'Audits financial and legal documents with multimodal Gemini inference, deterministic Pydantic outputs, and visual grounding back to exact pages. The system is event-driven on GCP so it can process asynchronously with zero runtime idle cost.',
+    domain: 'ml',
+    status: 'repo',
+    featured: false,
     stack: ['Python', 'FastAPI', 'Pydantic', 'Firestore', 'Gemini 2.5 Flash', 'Cloud Run', 'GCS', 'Eventarc'],
     metrics: [
-      ['Runtime', 'serverless'],
-      ['Grounding', 'page bounding boxes'],
+      ['Runtime', 'Serverless'],
+      ['Grounding', 'Page bounding boxes'],
       ['Queueing', 'Pub/Sub DLQ'],
-      ['Review', 'human-in-loop'],
+      ['Review', 'Human in the loop'],
     ],
     repo: 'https://github.com/mahinigam/aegismind',
+    schematic: 'document',
   },
   {
     id: 'task-scheduler',
     index: '11',
     name: 'Distributed Task Scheduler',
-    type: 'BACKEND RELIABILITY SYSTEM',
+    shortName: 'Scheduler',
+    claim: 'Keeps asynchronous work alive through retries, claims, and dead letters.',
+    type: 'Backend reliability system',
     utility:
       'Implements priority task submission, async workers, retry backoff, dead letter queues, idempotent Lua claims, and worker heartbeat reclamation. It is designed as a production-grade queueing system rather than a toy scheduler.',
+    domain: 'data',
+    status: 'repo',
+    featured: false,
     stack: ['FastAPI', 'Redis', 'PostgreSQL', 'Docker', 'Lua', 'JSON logs'],
     metrics: [
       ['Rate limit', '50 tasks/min/IP'],
-      ['Retries', '2s -> 4s -> 8s'],
+      ['Retries', '2s → 4s → 8s'],
       ['Queue', 'Redis ZSET priority'],
       ['Failure sink', 'PostgreSQL DLQ'],
     ],
     repo: 'https://github.com/mahinigam/task-scheduler',
+    schematic: 'queue',
   },
   {
     id: 'atlas-intelligence',
     index: '12',
     name: 'Atlas.Intelligence',
-    type: 'GEOPOLITICAL COMMAND SURFACE',
+    shortName: 'Atlas.Intel',
+    claim: 'Clusters geopolitical signal onto a map-first command surface.',
+    type: 'Geopolitical command surface',
     utility:
       'Fetches geopolitical news from multiple providers, then deduplicates, ranks, clusters, and summarizes country intelligence through a map-first interface. It exposes provider health and pipeline state instead of hiding uncertainty behind a polished headline feed.',
+    domain: 'systems',
+    status: 'live',
+    featured: false,
     stack: ['Next.js 16', 'React 19', 'TypeScript', 'FastAPI', 'Redis', 'MapTiler SDK', 'Gemini 2.5 Flash-Lite'],
     metrics: [
       ['Providers', '6 parallel sources'],
@@ -196,28 +337,17 @@ export const projectsData: Project[] = [
     ],
     repo: 'https://github.com/mahinigam/atlas-intelligence',
     demo: 'https://atlas-intelligence-two.vercel.app',
+    plate: '/plates/atlas-intelligence.jpg',
+    plateAlt: 'Atlas.Intelligence command center with a world map focused on India and a signal panel.',
+    schematic: 'graph',
   },
 ]
 
-export const skillMatrix: SkillDomain[] = [
-  {
-    number: '01',
-    domain: 'INTELLIGENCE & ML',
-    items: ['LightGBM', 'XGBoost', 'Scikit-learn', 'SHAP', 'Optuna', 'Gemini AI', 'TypeSafe Jev'],
-  },
-  {
-    number: '02',
-    domain: 'DATA & DISTRIBUTED',
-    items: ['Python', 'FastAPI', 'Redpanda', 'ClickHouse', 'PySpark', 'DuckDB', 'Neo4j', 'Redis', 'PostgreSQL', 'Firestore'],
-  },
-  {
-    number: '03',
-    domain: 'INTERFACES & 3D',
-    items: ['React 19', 'Next.js 16', 'TypeScript', 'Three.js', 'WebGL', 'WebGPU', 'ONNX Web', 'Tailwind CSS'],
-  },
-  {
-    number: '04',
-    domain: 'SYSTEMS & RUNTIME',
-    items: ['Rust', 'Tree-sitter', 'Swift', 'Lua', 'Docker', 'Cloud Run'],
-  },
-]
+export const featuredProjects = projectsData.filter((project) => project.featured)
+
+export const domainCounts = domains.map((domain) => ({
+  ...domain,
+  count: projectsData.filter((project) => project.domain === domain.id).length,
+}))
+
+export const liveCount = projectsData.filter((project) => project.status === 'live').length

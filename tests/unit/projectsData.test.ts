@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { projectsData, skillMatrix } from '../../src/data/projectsData.ts'
+import { domainCounts, domains, featuredProjects, liveCount, projectsData } from '../../src/data/projectsData.ts'
+import { CLUSTER_LABELS, POSITIONS, buildEdges } from '../../src/data/chartLayout.ts'
 
 test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote', () => {
   const ids = projectsData.map(({ id }) => id)
@@ -26,24 +27,45 @@ test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote
   )
 })
 
-test('skillMatrix entries are backed by projectsData stacks', () => {
-  assert.equal(skillMatrix.length, 4)
-  const aliases: Record<string, readonly string[]> = {
-    'Gemini AI': ['gemini'],
-    'ONNX Web': ['onnx'],
-    'Tailwind CSS': ['tailwind'],
-    'Next.js 16': ['next.js'],
-  }
-  for (const row of skillMatrix) {
-    for (const skill of row.items) {
-      const matched = projectsData.some((p) =>
-        p.stack.some((entry) => {
-          const e = entry.toLowerCase()
-          const s = skill.toLowerCase()
-          return e === s || e.includes(s) || (aliases[skill]?.some((a) => e.includes(a)) ?? false)
-        }),
-      )
-      assert.equal(matched, true, `expected skill "${skill}" to match at least one project`)
+test('every project is fully described for both modes', () => {
+  for (const project of projectsData) {
+    assert.ok(project.claim.length > 20, `${project.id} needs a claim`)
+    assert.ok(project.metrics.length >= 3, `${project.id} needs at least three metrics`)
+    assert.ok(project.stack.length >= 3, `${project.id} needs a stack`)
+    assert.match(project.repo, /^https:\/\/github\.com\/mahinigam\//)
+    assert.ok(domains.some((domain) => domain.id === project.domain), `${project.id} has a known domain`)
+    assert.equal(typeof project.featured, 'boolean')
+    if (project.plate) {
+      assert.ok(project.plateAlt, `${project.id} plate needs alt text`)
     }
+  }
+})
+
+test('domains, featured picks, and live count agree with the register', () => {
+  assert.equal(domains.length, 4)
+  assert.equal(featuredProjects.length, 3)
+  assert.equal(
+    liveCount,
+    projectsData.filter((project) => project.status === 'live').length,
+  )
+  assert.equal(
+    domainCounts.reduce((total, domain) => total + domain.count, 0),
+    projectsData.length,
+  )
+})
+
+test('chart layout covers every project and produces shared-tool edges', () => {
+  for (const project of projectsData) {
+    assert.ok(POSITIONS[project.id], `missing chart position for ${project.id}`)
+    assert.ok(CLUSTER_LABELS[project.domain], `missing cluster label for ${project.domain}`)
+  }
+
+  const edges = buildEdges()
+  assert.ok(edges.length > 0, 'expected at least one shared-tool edge')
+
+  for (const edge of edges) {
+    assert.ok(POSITIONS[edge.a], `edge references unknown project ${edge.a}`)
+    assert.ok(POSITIONS[edge.b], `edge references unknown project ${edge.b}`)
+    assert.ok(edge.shared >= 2 || edge.path.length > 0)
   }
 })

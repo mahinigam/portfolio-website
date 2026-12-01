@@ -1,55 +1,92 @@
 import { expect, test } from '@playwright/test'
 
-test.describe('Portfolio smoke tests', () => {
-  test('renders cleanly with zero console/page errors and working desktop interactions', async ({ page }) => {
-    const errors: string[] = []
-    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        errors.push(`console.error: ${msg.text()}`)
-      }
-    })
+function collectErrors(page: import('@playwright/test').Page) {
+  const errors: string[] = []
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`)
+  })
+  return errors
+}
 
-    await page.goto('/')
+test.describe('Portfolio', () => {
+  test('atlas renders, filters the index, switches to instrument, and opens a case study', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page)
+
+    await page.goto('/?mode=atlas')
     await expect(page).toHaveTitle(/Mahi Nigam/)
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'atlas')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('legible')
 
-    const telemetry = page.getByLabel('System telemetry summary')
-    await expect(telemetry).toContainText('12')
-    await expect(telemetry).toContainText('04')
+    // The chart is a real, labelled drawing of all twelve systems.
+    await expect(
+      page.getByRole('img', { name: /chart of twelve systems/i }),
+    ).toBeVisible()
 
-    const domainFilter = page.getByRole('group', { name: 'Filter skill domains' })
-    await domainFilter.getByRole('button', { name: '01' }).click()
-    await expect(page.getByText('/ INTELLIGENCE & ML')).toBeVisible()
-    await expect(page.getByText('/ SYSTEMS & RUNTIME')).toHaveCount(0)
-    await domainFilter.getByRole('button', { name: 'ALL' }).click()
+    // Filtering the index narrows the rows without touching the rest of the page.
+    const index = page.locator('#index')
+    const filters = index.getByRole('group', { name: 'Filter the index by domain' })
+    await filters.getByRole('button', { name: /Intelligence/ }).click()
+    await expect(index.getByText('GitPolis')).toHaveCount(0)
+    await expect(index.getByText('Breakpoint')).toBeVisible()
+    await filters.getByRole('button', { name: 'All' }).click()
+    await expect(index.getByText('GitPolis')).toBeVisible()
 
-    const breakpointTab = page.getByRole('tab', { name: /05\s+Breakpoint/ })
-    await breakpointTab.click()
-    await expect(breakpointTab).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('tabpanel')).toContainText('0.9584')
+    // The mode switch changes the lens, keeps the claim, and persists.
+    await page.getByRole('group', { name: 'View mode' }).getByRole('button', { name: 'Instrument' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('legible')
+    await expect(page.getByRole('table')).toBeVisible()
+    expect(await page.evaluate(() => window.localStorage.getItem('mn.mode'))).toBe('instrument')
 
-    await breakpointTab.press('ArrowDown')
-    const disventTab = page.getByRole('tab', { name: /06\s+Disvent/ })
-    await expect(disventTab).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('tabpanel')).toContainText('2,500+ tx/sec')
+    // Selecting a register row updates the detail panel.
+    await page.getByRole('table').getByText('Breakpoint').click()
+    const detail = page.locator('aside')
+    await expect(detail).toContainText('Breakpoint')
+    await expect(detail).toContainText('0.9584')
+
+    // Opening the report routes to the shared case study.
+    await detail.getByRole('button', { name: 'Open report' }).click()
+    await expect(page).toHaveURL(/#\/work\/breakpoint/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Breakpoint')
+
+    // And back again.
+    await page.getByRole('button', { name: /Back to register/ }).click()
+    await expect(page).toHaveURL(/mode=instrument/)
+    await expect(page.getByRole('table')).toBeVisible()
 
     expect(errors).toEqual([])
   })
 
-  test('supports mobile navigation toggle and project accordion', async ({ page }) => {
+  test('mobile: navigation, atlas chips, and the instrument system list', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
+    await page.goto('/?mode=atlas')
 
     const navToggle = page.getByRole('button', { name: 'Toggle navigation' })
     await expect(navToggle).toHaveAttribute('aria-expanded', 'false')
     await navToggle.click()
     await expect(navToggle).toHaveAttribute('aria-expanded', 'true')
     await expect(page.locator('#mobile-nav')).toBeVisible()
-    await navToggle.click()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#mobile-nav')).toHaveCount(0)
 
-    const chemiverseBtn = page.getByRole('button', { name: /02\s+Chemiverse/ })
-    await chemiverseBtn.click()
-    await expect(chemiverseBtn).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByText('118 live states')).toBeVisible()
+    // The chart becomes a selectable strip; the readout follows the selection.
+    const chip = page.locator('#top').getByRole('button', { name: /GitPolis/ })
+    await chip.click()
+    await expect(page.locator('#top').getByRole('heading', { name: 'GitPolis' })).toBeVisible()
+
+    // Instrument lists all twelve systems and opens one directly.
+    await navToggle.click()
+    await page.locator('#mobile-nav').getByRole('group', { name: 'View mode' }).getByRole('button', { name: 'Instrument' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
+    await page.keyboard.press('Escape')
+
+    const consoleList = page.locator('#top')
+    await expect(consoleList.getByRole('button', { name: /Chemiverse/ })).toBeVisible()
+    await consoleList.getByRole('button', { name: /GitPolis/ }).click()
+    await expect(page).toHaveURL(/#\/work\/gitpolis/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('GitPolis')
   })
 })

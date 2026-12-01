@@ -3,12 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
+    <meta name="theme-color" content="#ECEBE7" />
+
+    <script>
+      // Set the view before paint so there is no flash of the wrong mode.
+      (function () {
+        var root = document.documentElement
+        root.classList.add('js')
+        var mode = null
+        try {
+          mode = new URLSearchParams(window.location.search).get('mode')
+          if (mode !== 'atlas' && mode !== 'instrument') {
+            mode = window.localStorage.getItem('mn.mode')
+          }
+        } catch (error) {}
+        if (mode !== 'atlas' && mode !== 'instrument') {
+          mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'instrument' : 'atlas'
+        }
+        root.dataset.mode = mode
+        root.style.colorScheme = mode === 'atlas' ? 'light' : 'dark'
+      })()
+    </script>
+
     <!-- Primary Meta Tags -->
-    <title>Mahi Nigam // Portfolio</title>
-    <meta name="title" content="Mahi Nigam // Portfolio" />
-    <meta name="description" content="Mahi Nigam - Software Engineer & Data Specialist. Building applied ML pipelines, high-throughput workflows, and robust data systems." />
-    <meta name="keywords" content="Mahi Nigam, Software Engineer, Data Engineer, Data Scientist, Data Analyst, Machine Learning Engineer, Applied ML, Data Science, Data Analytics, Data Systems, Codebase Architecture, React, Python, Portfolio" />
+    <title>Mahi Nigam — Systems, mapped</title>
+    <meta name="title" content="Mahi Nigam — Systems, mapped" />
+    <meta
+      name="description"
+      content="Mahi Nigam is a software engineer working across machine learning, data infrastructure, and interface. Twelve shipped systems, read as an atlas or as an instrument."
+    />
+    <meta
+      name="keywords"
+      content="Mahi Nigam, Software Engineer, Data Engineer, Machine Learning Engineer, Systems Design, Data Systems, React, Python, Portfolio"
+    />
     <meta name="author" content="Mahi Nigam" />
 
     <!-- Canonical URL -->
@@ -21,51 +48,55 @@
     <!-- Open Graph / Facebook / LinkedIn -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://portfolio-website-gray-iota-78.vercel.app/" />
-    <meta property="og:title" content="Mahi Nigam // Portfolio" />
-    <meta property="og:description" content="Software Engineer & Data Specialist. Building applied ML pipelines, high-throughput workflows, and robust data systems." />
+    <meta property="og:title" content="Mahi Nigam — Systems, mapped" />
+    <meta
+      property="og:description"
+      content="Twelve shipped systems across machine learning, data, interface, and infrastructure — read as an atlas or as an instrument."
+    />
     <meta property="og:image" content="https://portfolio-website-gray-iota-78.vercel.app/og-image.jpeg" />
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:url" content="https://portfolio-website-gray-iota-78.vercel.app/" />
-    <meta property="twitter:title" content="Mahi Nigam // Portfolio" />
-    <meta property="twitter:description" content="Software Engineer & Data Specialist. Building applied ML pipelines, high-throughput workflows, and robust data systems." />
+    <meta property="twitter:title" content="Mahi Nigam — Systems, mapped" />
+    <meta
+      property="twitter:description"
+      content="Twelve shipped systems across machine learning, data, interface, and infrastructure — read as an atlas or as an instrument."
+    />
     <meta property="twitter:image" content="https://portfolio-website-gray-iota-78.vercel.app/og-image.jpeg" />
 
     <!-- Structured Data (JSON-LD) for Search Engines -->
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org/",
-      "@type": "Person",
-      "name": "Mahi Nigam",
-      "url": "https://portfolio-website-gray-iota-78.vercel.app/",
-      "image": "https://portfolio-website-gray-iota-78.vercel.app/og-image.jpeg",
-      "jobTitle": [
-        "Software Engineer",
-        "Data Engineer",
-        "Machine Learning Engineer",
-        "Data Scientist",
-        "Data Analyst"
-      ],
-      "knowsAbout": [
-        "Software Engineering",
-        "Data Engineering",
-        "Machine Learning",
-        "Distributed Systems",
-        "Systems Architecture",
-        "Python",
-        "TypeScript",
-        "React",
-        "Next.js",
-        "FastAPI",
-        "Rust",
-        "Three.js"
-      ],
-      "sameAs": [
-        "https://github.com/mahinigam",
-        "https://linkedin.com/in/mahinigam"
-      ]
-    }
+      {
+        "@context": "https://schema.org/",
+        "@type": "Person",
+        "name": "Mahi Nigam",
+        "url": "https://portfolio-website-gray-iota-78.vercel.app/",
+        "image": "https://portfolio-website-gray-iota-78.vercel.app/og-image.jpeg",
+        "jobTitle": [
+          "Software Engineer",
+          "Data Engineer",
+          "Machine Learning Engineer"
+        ],
+        "knowsAbout": [
+          "Software Engineering",
+          "Data Engineering",
+          "Machine Learning",
+          "Distributed Systems",
+          "Systems Architecture",
+          "Python",
+          "TypeScript",
+          "React",
+          "Next.js",
+          "FastAPI",
+          "Rust",
+          "Three.js"
+        ],
+        "sameAs": [
+          "https://github.com/mahinigam",
+          "https://linkedin.com/in/mahinigam"
+        ]
+      }
     </script>
   </head>
   <body>

@@ -59,6 +59,7 @@ ehthumbs.db
 *.backup
 
 # Local design & agent workspaces
+.taste-skill/
 DESIGN.md
 docs/plans/
 docs/specs/
