@@ -14,10 +14,10 @@ export default function Footer() {
           Mahi Nigam
         </p>
 
-        <div className="mt-8 flex flex-col gap-6 border-t border-line pt-6 md:flex-row md:items-end md:justify-between">
-          <p className="max-w-md font-text text-[15px] leading-7 text-muted">
-            Systems, mapped. Built with React, Vite, and Tailwind. Set in Libre Franklin,
-            Source Serif 4, Public Sans, and Monaspace.
+        <div className="mt-8 flex flex-col gap-5 border-t border-line pt-6 md:flex-row md:items-center md:justify-between">
+          <p className="max-w-xl font-display text-[12px] leading-6 text-muted">
+            © {new Date().getFullYear()} Mahi Nigam. All systems described are real; the diagrams
+            are drawn from their data.
           </p>
 
           <div className="flex flex-wrap gap-x-6 gap-y-3">
@@ -35,11 +35,6 @@ export default function Footer() {
             ))}
           </div>
         </div>
-
-        <p className="mt-10 font-display text-[12px] text-muted">
-          © {new Date().getFullYear()} Mahi Nigam. All systems described are real; the diagrams
-          are drawn from their data.
-        </p>
       </div>
     </footer>
   )
