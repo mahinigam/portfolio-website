@@ -71,5 +71,5 @@ export function shouldRunSnapAnimation(prefersReducedMotion: boolean): boolean {
 
 export function easeSnapProgress(t: number): number {
   const clamped = Math.max(0, Math.min(1, t));
-  return 1 - Math.pow(1 - clamped, 2.15);
+  return 1 - Math.pow(1 - clamped, 1.45);
 }

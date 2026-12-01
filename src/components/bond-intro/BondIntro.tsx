@@ -206,7 +206,7 @@ export function BondIntro({
 
     tl.to(renderState, {
       dotProgress: 1.0,
-      duration: 1.05,
+      duration: 1.25,
       ease: 'power1.inOut',
       onUpdate: () => {
         const beat = Math.min(4, Math.floor(renderState.dotProgress / 0.2));
@@ -217,7 +217,7 @@ export function BondIntro({
       },
     });
 
-    tl.addLabel('barrelOpen', 1.05);
+    tl.addLabel('barrelOpen', 1.25);
     tl.call(() => audio.playBarrelOpen(), undefined, 'barrelOpen');
 
     tl.set(renderState, { apertureRadius: 0.068 }, 'barrelOpen');
@@ -226,7 +226,7 @@ export function BondIntro({
     tl.to(renderState, { barrelCenterX: -halfW * 0.09, barrelTwist: 0.45, duration: 0.58, ease: 'power2.inOut' }, 'barrelOpen+=0.18');
     tl.to(renderState, { barrelCenterX: 0, barrelTwist: 0.68, duration: 0.42, ease: 'power3.out' }, 'barrelOpen+=0.76');
 
-    tl.addLabel('centerLock', 1.98);
+    tl.addLabel('centerLock', 2.18);
     tl.to(renderState, { reticleAlpha: 1, duration: 0.35, ease: 'power2.out' }, 'centerLock');
 
     if (lensTextRef.current) {
@@ -238,13 +238,11 @@ export function BondIntro({
       );
     }
 
-    tl.addLabel('peakBeat', 2.48);
+    tl.addLabel('peakBeat', 2.68);
     tl.call(() => audio.playTargetLock(), undefined, 'peakBeat');
     tl.to(renderState, { reticleLock: 1, duration: 0.24, ease: 'back.out(2.2)' }, 'peakBeat');
-    tl.to(renderState, { glint: 1, duration: 0.16, ease: 'power2.out' }, 'peakBeat');
-    tl.to(renderState, { glint: 0, duration: 0.42, ease: 'power2.inOut' }, 'peakBeat+=0.16');
 
-    tl.addLabel('irisZoom', 3.08);
+    tl.addLabel('irisZoom', 3.28);
     tl.call(
       () => {
         audio.playIrisZoom(zoomDur / speed);
@@ -304,12 +302,15 @@ export function BondIntro({
           className="flex flex-col items-center text-center opacity-0 will-change-transform"
         >
           <span
-            style={{ textShadow: `0 0 28px ${mergedConfig.theme.centerAccent}66` }}
+            style={{ color: '#e4e4e7', textShadow: '0 0 28px rgba(228, 228, 231, 0.35)' }}
             className="font-mono text-4xl font-semibold tracking-[0.28em] sm:text-5xl"
           >
             {mergedConfig.branding.monogram}
           </span>
-          <span className="mt-2 text-[11px] font-medium tracking-[0.36em] uppercase opacity-90 sm:text-xs">
+          <span
+            style={{ color: '#e4e4e7', textShadow: '0 0 18px rgba(228, 228, 231, 0.22)' }}
+            className="mt-2 text-[11px] font-medium tracking-[0.36em] uppercase opacity-95 sm:text-xs"
+          >
             {mergedConfig.branding.title}
           </span>
           {mergedConfig.branding.designation ? (

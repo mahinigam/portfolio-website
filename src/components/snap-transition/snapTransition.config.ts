@@ -14,7 +14,7 @@ export interface SnapTransitionConfig {
 }
 
 export const DEFAULT_SNAP_TRANSITION_CONFIG: SnapTransitionConfig = {
-  durationMs: 640,
+  durationMs: 560,
   captureTimeoutMs: 95,
   windDirection: 'left-to-right',
   windAngleDeg: 16,

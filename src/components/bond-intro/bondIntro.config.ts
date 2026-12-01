@@ -49,9 +49,9 @@ export interface BondIntroConfig {
 
 export const DEFAULT_BOND_INTRO_CONFIG: BondIntroConfig = {
   theme: {
-    centerAccent: 'var(--color-accent)',
-    centerBg: '#171719',
-    centerText: '#f8fafc',
+    centerAccent: '#a1a1aa',
+    centerBg: '#121214',
+    centerText: '#e4e4e7',
   },
   branding: {
     monogram: 'MN',

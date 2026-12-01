@@ -70,7 +70,7 @@ void main() {
   );
   vec2 pw = p + gateWeave;
 
-  vec3 obsidian = vec3(0.020, 0.022, 0.028);
+  vec3 obsidian = vec3(0.022, 0.022, 0.024);
   vec3 outColor = obsidian;
   float outAlpha = 1.0;
 
@@ -92,9 +92,9 @@ void main() {
   float radialGlow = exp(-0.34 * max(normR - 1.0, 0.0));
   float brush = (hash21(vec2(floor(spiral * 95.0), floor(normR * 18.0))) - 0.5) * 0.045;
 
-  vec3 darkGroove = vec3(0.045, 0.050, 0.062);
-  vec3 brushedSteel = vec3(0.56, 0.60, 0.67);
-  vec3 specularSilver = vec3(0.92, 0.95, 1.0);
+  vec3 darkGroove = vec3(0.050, 0.050, 0.054);
+  vec3 brushedSteel = vec3(0.58, 0.59, 0.61);
+  vec3 specularSilver = vec3(0.94, 0.94, 0.96);
 
   vec3 barrelCol = mix(darkGroove, brushedSteel, landMask);
   barrelCol *= (0.36 + 0.88 * keyLight + rimLight);
@@ -181,7 +181,7 @@ void main() {
           float circle = 1.0 - smoothstep(dotRadius - aa * 1.4, dotRadius + aa * 1.4, dr);
           float halation = exp(-dr * 15.0) * 0.16;
 
-          vec3 ivory = vec3(0.95, 0.96, 0.98);
+          vec3 ivory = vec3(0.96, 0.96, 0.96);
           outColor = mix(outColor, ivory, clamp(circle * dotVis, 0.0, 1.0));
           outColor += ivory * halation * dotVis;
           outAlpha = max(outAlpha, circle * dotVis);
