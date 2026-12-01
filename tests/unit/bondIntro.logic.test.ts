@@ -1,0 +1,161 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  computeExitZoomRadius,
+  evaluateIntroGate,
+  mergeBondConfig,
+  parseHexToRgb01,
+  shouldSkipFromQuery,
+} from '../../src/components/bond-intro/bondIntro.logic.ts'
+
+test('mergeBondConfig returns cloned defaults and deep-merges partial overrides', () => {
+  const defaults = mergeBondConfig()
+  defaults.theme.centerBg = '#000000'
+  const freshDefaults = mergeBondConfig()
+  assert.notEqual(freshDefaults.theme.centerBg, '#000000')
+
+  const merged = mergeBondConfig({
+    theme: { centerAccent: '#ff5500' },
+    branding: { designation: '' },
+    timing: { speedMultiplier: 1.25 },
+    enableAudio: false,
+  })
+
+  assert.equal(merged.theme.centerAccent, '#ff5500')
+  assert.equal(merged.theme.centerBg, freshDefaults.theme.centerBg)
+  assert.equal(merged.theme.centerText, freshDefaults.theme.centerText)
+  assert.equal(merged.branding.monogram, freshDefaults.branding.monogram)
+  assert.equal(merged.branding.title, freshDefaults.branding.title)
+  assert.equal(merged.branding.designation, '')
+  assert.equal(merged.timing.speedMultiplier, 1.25)
+  assert.equal(merged.timing.zoomDurationSec, freshDefaults.timing.zoomDurationSec)
+  assert.equal(merged.enableAudio, false)
+  assert.equal(merged.playOncePerSession, freshDefaults.playOncePerSession)
+})
+
+test('evaluateIntroGate enforces replay, reduced motion, query bypass, and session gate', () => {
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: false,
+        searchQuery: '',
+        hasSeenInSession: false,
+      },
+      { playOncePerSession: true },
+    ),
+    { shouldPlay: true, reason: 'play' },
+  )
+
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: true,
+        searchQuery: '?skipIntro=true',
+        hasSeenInSession: true,
+        forceReplay: true,
+      },
+      { playOncePerSession: true },
+    ),
+    { shouldPlay: true, reason: 'forced_replay' },
+  )
+
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: true,
+        searchQuery: '',
+        hasSeenInSession: false,
+      },
+      { playOncePerSession: true },
+    ),
+    { shouldPlay: false, reason: 'reduced_motion' },
+  )
+
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: false,
+        searchQuery: '?skipIntro=true',
+        hasSeenInSession: false,
+      },
+      { playOncePerSession: true },
+    ),
+    { shouldPlay: false, reason: 'query_bypass' },
+  )
+
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: false,
+        searchQuery: '',
+        hasSeenInSession: true,
+      },
+      { playOncePerSession: true },
+    ),
+    { shouldPlay: false, reason: 'already_seen_in_session' },
+  )
+
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: false,
+        searchQuery: '',
+        hasSeenInSession: true,
+      },
+      { playOncePerSession: false },
+    ),
+    { shouldPlay: true, reason: 'play' },
+  )
+})
+
+test('shouldSkipFromQuery detects skipIntro and noIntro flags', () => {
+  assert.equal(shouldSkipFromQuery(''), false)
+  assert.equal(shouldSkipFromQuery('?mode=atlas'), false)
+  assert.equal(shouldSkipFromQuery('?skipIntro=0'), false)
+  assert.equal(shouldSkipFromQuery('?skipIntro=false'), false)
+
+  assert.equal(shouldSkipFromQuery('?skipIntro=true'), true)
+  assert.equal(shouldSkipFromQuery('?skipIntro=1'), true)
+  assert.equal(shouldSkipFromQuery('?skipIntro'), true)
+  assert.equal(shouldSkipFromQuery('?noIntro=true'), true)
+  assert.equal(shouldSkipFromQuery('?noIntro=1'), true)
+  assert.equal(shouldSkipFromQuery('?mode=atlas&skipIntro=true'), true)
+})
+
+test('parseHexToRgb01 parses 3-digit and 6-digit hex colors and rejects invalid values', () => {
+  assert.deepEqual(parseHexToRgb01('#000000'), [0, 0, 0])
+  assert.deepEqual(parseHexToRgb01('#ffffff'), [1, 1, 1])
+
+  const crimson = parseHexToRgb01(' #ff0080 ')
+  assert.ok(crimson !== null)
+  assert.equal(crimson[0], 1)
+  assert.equal(crimson[1], 0)
+  assert.ok(Math.abs(crimson[2] - 128 / 255) < 1e-6)
+
+  const shortHex = parseHexToRgb01('#0f8')
+  assert.ok(shortHex !== null)
+  assert.equal(shortHex[0], 0)
+  assert.equal(shortHex[1], 1)
+  assert.ok(Math.abs(shortHex[2] - 0x88 / 255) < 1e-6)
+
+  assert.equal(parseHexToRgb01('var(--color-accent)'), null)
+  assert.equal(parseHexToRgb01('#12345'), null)
+  assert.equal(parseHexToRgb01('#gggggg'), null)
+  assert.equal(parseHexToRgb01(''), null)
+})
+
+test('computeExitZoomRadius clears all viewport corners across aspect ratios', () => {
+  const squareRadius = computeExitZoomRadius(1000, 1000)
+  assert.ok(Math.abs(squareRadius - Math.SQRT1_2 * 1.18) < 1e-6)
+
+  const wideRadius = computeExitZoomRadius(1920, 1080)
+  const wideCorner = Math.hypot(960, 540) / 1080
+  assert.ok(wideRadius > wideCorner)
+
+  const tallRadius = computeExitZoomRadius(390, 844)
+  const tallCorner = Math.hypot(195, 422) / 390
+  assert.ok(tallRadius > tallCorner)
+
+  const clamped = computeExitZoomRadius(0, -100)
+  assert.ok(Number.isFinite(clamped) && clamped > 0)
+})

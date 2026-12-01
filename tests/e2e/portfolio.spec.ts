@@ -10,6 +10,12 @@ function collectErrors(page: import('@playwright/test').Page) {
 }
 
 test.describe('Portfolio', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem('portfolio_bond_intro_seen_v1', '1')
+    })
+  })
+
   test('mode switching disintegrates the full viewport within the rapid transition budget', async ({
     page,
   }) => {

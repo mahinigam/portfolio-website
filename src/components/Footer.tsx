@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { BondIntroReplayButton } from './bond-intro/BondIntro'
 
 const LINKS = [
   { label: 'GitHub', href: 'https://github.com/mahinigam' },
@@ -6,7 +7,11 @@ const LINKS = [
   { label: 'Email', href: 'mailto:i.mahinigam@gmail.com' },
 ] as const
 
-export default function Footer() {
+interface FooterProps {
+  onReplayIntro?: () => void
+}
+
+export default function Footer({ onReplayIntro }: FooterProps) {
   return (
     <footer className="border-t border-line">
       <div className="page-shell py-12 md:py-16">
@@ -20,7 +25,7 @@ export default function Footer() {
             are drawn from their data.
           </p>
 
-          <div className="flex flex-wrap gap-x-6 gap-y-3">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {LINKS.map((link) => (
               <a
                 key={link.label}
@@ -33,6 +38,12 @@ export default function Footer() {
                 <ArrowUpRight size={13} aria-hidden="true" />
               </a>
             ))}
+            {onReplayIntro && (
+              <BondIntroReplayButton
+                onReplay={onReplayIntro}
+                className="press inline-flex items-center gap-1.5 font-display text-[13px] font-medium text-muted hover:text-ink"
+              />
+            )}
           </div>
         </div>
       </div>
