@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Mode, ModeTransition } from '../types/portfolio'
+import { flushSync } from 'react-dom'
+import type { Mode } from '../types/portfolio'
 import {
   ModeContext,
   MODE_QUERY_KEY,
@@ -7,8 +8,8 @@ import {
   isMode,
   readInitialMode,
   type ModeContextValue,
-  type ModeOrigin,
 } from '../hooks/modeContext'
+import { createParticleMask } from './particleMask'
 
 const THEME_COLOR: Record<Mode, string> = {
   atlas: '#ECEBE7',
@@ -33,38 +34,91 @@ function writeModeToUrl(mode: Mode) {
 
 export function ModeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<Mode>(readInitialMode)
-  const [transition, setTransition] = useState<ModeTransition | null>(null)
   const modeRef = useRef(mode)
+  const pendingModeRef = useRef<Mode | null>(null)
   const transitionId = useRef(0)
+  const viewTransitionRef = useRef<ViewTransition | null>(null)
 
-  const setMode = useCallback((next: Mode, origin?: ModeOrigin) => {
-    const current = modeRef.current
-    if (next === current) return
+  const setMode = useCallback((next: Mode) => {
+    if (next === modeRef.current || next === pendingModeRef.current) return
 
-    modeRef.current = next
-    setModeState(next)
-    transitionId.current += 1
-    setTransition({
-      id: transitionId.current,
-      from: current,
-      to: next,
-      x: origin?.x ?? window.innerWidth / 2,
-      y: origin?.y ?? window.innerHeight / 2,
-    })
+    const root = document.documentElement
+    const finishModeUpdate = () => {
+      pendingModeRef.current = null
+      modeRef.current = next
+      flushSync(() => {
+        setModeState(next)
+        writeModeToDom(next)
+        writeModeToUrl(next)
+      })
 
-    try {
-      window.localStorage.setItem(MODE_STORAGE_KEY, next)
-    } catch {
-      // Storage can be unavailable in private modes.
+      try {
+        window.localStorage.setItem(MODE_STORAGE_KEY, next)
+      } catch {
+        // Storage can be unavailable in private modes.
+      }
     }
+
+    const viewTransitionDocument = document
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion || !viewTransitionDocument.startViewTransition) {
+      finishModeUpdate()
+      return
+    }
+
+    viewTransitionRef.current?.skipTransition()
+    viewTransitionRef.current = null
+    root.removeAttribute('data-mode-transition')
+    root.style.removeProperty('--mode-transition-mask')
+
+    const id = ++transitionId.current
+    pendingModeRef.current = next
+    root.dataset.modeTransition = String(id)
+    root.style.setProperty(
+      '--mode-transition-mask',
+      createParticleMask(window.innerWidth, window.innerHeight, undefined, id),
+    )
+
+    let activeTransition: ViewTransition
+    try {
+      activeTransition = viewTransitionDocument.startViewTransition(finishModeUpdate)
+    } catch (error) {
+      root.removeAttribute('data-mode-transition')
+      root.style.removeProperty('--mode-transition-mask')
+      console.error('Could not start the mode transition.', error)
+      finishModeUpdate()
+      return
+    }
+
+    viewTransitionRef.current = activeTransition
+    const cleanup = () => {
+      if (viewTransitionRef.current !== activeTransition) return false
+      viewTransitionRef.current = null
+      root.removeAttribute('data-mode-transition')
+      root.style.removeProperty('--mode-transition-mask')
+      return true
+    }
+    void activeTransition.finished.then(cleanup, (error: unknown) => {
+      if (!cleanup()) return
+      console.error('The mode transition did not finish cleanly.', error)
+      if (modeRef.current !== next) finishModeUpdate()
+    })
   }, [])
 
   const toggleMode = useCallback(
-    (origin?: ModeOrigin) => {
-      setMode(modeRef.current === 'atlas' ? 'instrument' : 'atlas', origin)
-    },
+    () => setMode(modeRef.current === 'atlas' ? 'instrument' : 'atlas'),
     [setMode],
   )
+
+  useEffect(() => {
+    return () => {
+      const activeTransition = viewTransitionRef.current
+      viewTransitionRef.current = null
+      activeTransition?.skipTransition()
+      document.documentElement.removeAttribute('data-mode-transition')
+      document.documentElement.style.removeProperty('--mode-transition-mask')
+    }
+  }, [])
 
   useEffect(() => {
     writeModeToDom(mode)
@@ -107,8 +161,8 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   }, [setMode])
 
   const value = useMemo<ModeContextValue>(
-    () => ({ mode, transition, setMode, toggleMode }),
-    [mode, transition, setMode, toggleMode],
+    () => ({ mode, setMode, toggleMode }),
+    [mode, setMode, toggleMode],
   )
 
   return <ModeContext.Provider value={value}>{children}</ModeContext.Provider>

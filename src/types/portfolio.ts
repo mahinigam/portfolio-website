@@ -37,11 +37,3 @@ export interface Project {
   demo?: string
   caseStudy?: CaseStudy
 }
-
-export interface ModeTransition {
-  id: number
-  from: Mode
-  to: Mode
-  x: number
-  y: number
-}

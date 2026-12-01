@@ -10,6 +10,84 @@ function collectErrors(page: import('@playwright/test').Page) {
 }
 
 test.describe('Portfolio', () => {
+  test('mode switching disintegrates the full viewport within the rapid transition budget', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/?mode=atlas')
+
+    const root = page.locator('html')
+    const modeButton = page
+      .getByRole('group', { name: 'View mode' })
+      .getByRole('button', { name: 'Instrument' })
+    await modeButton.evaluate((button) => {
+      button.addEventListener(
+        'click',
+        () => {
+          document.documentElement.dataset.testModeClickAt = String(performance.now())
+        },
+        { once: true },
+      )
+    })
+    await modeButton.click()
+    const startedAt = Number(await root.getAttribute('data-test-mode-click-at'))
+
+    await expect(root).toHaveAttribute('data-mode-transition', /\d+/)
+    await expect(root).toHaveAttribute('data-mode', 'instrument')
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.documentElement, '::view-transition-old(root)')
+          .animationName === 'mode-disintegrate',
+      undefined,
+      { timeout: 150 },
+    )
+    const transitionStyle = await page.evaluate(() => {
+      const oldMode = getComputedStyle(document.documentElement, '::view-transition-old(root)')
+      return { maskImage: oldMode.maskImage, animationDuration: oldMode.animationDuration }
+    })
+    expect(transitionStyle.maskImage).toContain('data:image/svg+xml')
+    expect(transitionStyle.animationDuration).toBe('0.42s')
+
+    await page.waitForFunction(
+      () => !document.documentElement.hasAttribute('data-mode-transition'),
+      undefined,
+      { timeout: 650 },
+    )
+    const settledAt = await page.evaluate(() => performance.now())
+
+    expect(settledAt - startedAt).toBeLessThan(650)
+  })
+
+  test('Shift+M still switches modes immediately for reduced-motion users', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/?mode=atlas')
+
+    await page.locator('body').press('Shift+M')
+
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
+    await expect(page.locator('html')).not.toHaveAttribute('data-mode-transition')
+  })
+
+  test('mode switching falls back when native view transitions are unavailable', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Document.prototype, 'startViewTransition', {
+        configurable: true,
+        value: undefined,
+      })
+    })
+    await page.goto('/?mode=atlas')
+
+    await page
+      .getByRole('group', { name: 'View mode' })
+      .getByRole('button', { name: 'Instrument' })
+      .click()
+
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'instrument')
+    await expect(page.locator('html')).not.toHaveAttribute('data-mode-transition')
+  })
+
   test('atlas renders, filters the index, switches to instrument, and opens a case study', async ({
     page,
   }) => {

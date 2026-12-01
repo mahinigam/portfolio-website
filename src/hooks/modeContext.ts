@@ -1,16 +1,10 @@
 import { createContext } from 'react'
-import type { Mode, ModeTransition } from '../types/portfolio'
-
-export interface ModeOrigin {
-  x: number
-  y: number
-}
+import type { Mode } from '../types/portfolio'
 
 export interface ModeContextValue {
   mode: Mode
-  transition: ModeTransition | null
-  setMode: (mode: Mode, origin?: ModeOrigin) => void
-  toggleMode: (origin?: ModeOrigin) => void
+  setMode: (mode: Mode) => void
+  toggleMode: () => void
 }
 
 export const ModeContext = createContext<ModeContextValue | null>(null)

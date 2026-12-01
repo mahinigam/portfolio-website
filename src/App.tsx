@@ -3,7 +3,6 @@ import { SpeedInsights } from '@vercel/speed-insights/react'
 import Footer from './components/Footer'
 import { ModeProvider } from './components/ModeProvider'
 import Nav from './components/Nav'
-import ParticleTransition from './components/ParticleTransition'
 import { useMode } from './hooks/useMode'
 import { useRoute } from './hooks/useRoute'
 import CaseStudyView from './modes/CaseStudyView'
@@ -42,7 +41,6 @@ function Portfolio() {
       </main>
 
       <Footer />
-      <ParticleTransition />
       <span aria-live="polite" className="sr-only">
         {mode === 'atlas' ? 'Atlas view' : 'Instrument view'}
       </span>
