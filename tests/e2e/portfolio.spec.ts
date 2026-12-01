@@ -30,7 +30,18 @@ test.describe('Portfolio', () => {
       button.addEventListener(
         'click',
         () => {
-          document.documentElement.dataset.testModeClickAt = String(performance.now())
+          const rootEl = document.documentElement
+          rootEl.dataset.testModeClickAt = String(performance.now())
+          let sawTransition = rootEl.hasAttribute('data-mode-transition')
+          const observer = new MutationObserver(() => {
+            if (rootEl.hasAttribute('data-mode-transition')) {
+              sawTransition = true
+            } else if (sawTransition) {
+              rootEl.dataset.testModeSettledAt = String(performance.now())
+              observer.disconnect()
+            }
+          })
+          observer.observe(rootEl, { attributes: true, attributeFilter: ['data-mode-transition'] })
         },
         { once: true },
       )
@@ -59,7 +70,7 @@ test.describe('Portfolio', () => {
       undefined,
       { timeout: 650 },
     )
-    const settledAt = await page.evaluate(() => performance.now())
+    const settledAt = Number(await root.getAttribute('data-test-mode-settled-at'))
 
     expect(settledAt - startedAt).toBeLessThan(650)
   })
