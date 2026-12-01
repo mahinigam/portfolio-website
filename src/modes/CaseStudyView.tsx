@@ -70,7 +70,7 @@ export default function CaseStudyView({ project, onBack, onOpen }: CaseStudyView
       </header>
 
       <div className={atlas ? 'mt-8 md:mt-10' : 'mt-5'}>
-        <ProjectPlate project={project} priority />
+        <ProjectPlate project={project} />
       </div>
 
       {atlas ? (
@@ -159,27 +159,6 @@ export default function CaseStudyView({ project, onBack, onOpen }: CaseStudyView
                 </section>
               </Reveal>
             )}
-
-            {project.caseStudy?.images && (
-              <div className="mt-10 grid gap-4 sm:grid-cols-2">
-                {project.caseStudy.images.map((image) => (
-                  <figure key={image.src} className="border border-line">
-                    <img
-                      src={image.src}
-                      alt={image.alt}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full"
-                    />
-                    {image.caption && (
-                      <figcaption className="border-t border-line px-3 py-2 font-display text-[11px] text-muted">
-                        {image.caption}
-                      </figcaption>
-                    )}
-                  </figure>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       ) : (
@@ -209,27 +188,6 @@ export default function CaseStudyView({ project, onBack, onOpen }: CaseStudyView
                 ))}
               </ol>
             </div>
-
-            {project.caseStudy?.images && (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                {project.caseStudy.images.map((image) => (
-                  <figure key={image.src} className="border border-line bg-surface">
-                    <img
-                      src={image.src}
-                      alt={image.alt}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full"
-                    />
-                    {image.caption && (
-                      <figcaption className="data-face border-t border-line px-3 py-2 text-[11px] uppercase tracking-[0.1em] text-muted">
-                        {image.caption}
-                      </figcaption>
-                    )}
-                  </figure>
-                ))}
-              </div>
-            )}
           </div>
 
           <aside className="lg:col-span-4">

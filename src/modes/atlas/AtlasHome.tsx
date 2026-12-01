@@ -84,7 +84,7 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
               <Reveal key={project.id} delay={index * 70}>
                 <article className="grid gap-8 border-t border-line py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-14">
                   <div className={`min-w-0 lg:col-span-7 ${reverse ? 'lg:order-2' : ''}`}>
-                    <ProjectPlate project={project} priority={index === 0} />
+                    <ProjectPlate project={project} />
                   </div>
 
                   <div className={`min-w-0 lg:col-span-5 ${reverse ? 'lg:order-1' : ''}`}>

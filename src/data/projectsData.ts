@@ -35,6 +35,7 @@ export const projectsData: readonly Project[] = [
     shortName: 'Cartographer',
     claim: 'Turns a repository into a navigable graph of files, dependencies, and history.',
     type: 'Structural forensics engine',
+    figureCaption: 'Repository graph',
     utility:
       'Transforms repositories into a navigable Neo4j knowledge graph of files, dependencies, and Git history. Features a hybrid structural and semantic risk model and a two-tier AI architecture — TypeSafe Jev for deterministic classification and Gemini or Ollama for generative architectural reasoning.',
     domain: 'data',
@@ -48,7 +49,6 @@ export const projectsData: readonly Project[] = [
       ['Jev bonds', '10 structured decisions'],
     ],
     repo: 'https://github.com/mahinigam/codebase-cartographer',
-    schematic: 'graph',
     caseStudy: {
       problem:
         'A repository is a graph, but most tools still show it as a file tree. Reviewers, new hires, and architects have to rebuild the relationships in their heads before they can ask a useful question.',
@@ -67,6 +67,7 @@ export const projectsData: readonly Project[] = [
     name: 'Chemiverse',
     claim: 'Computes chemical behaviour from first principles, then lets you orbit it in 3D.',
     type: 'Chemical intelligence engine',
+    figureCaption: 'Orbital model',
     utility:
       'A periodic system and universal chemical reaction instrument powered by a first-principles computational engine. Computes multi-element feasibility, Pauling ionic character, VSEPR geometries, and 0 K–6000 K thermal states alongside interactive Three.js 3D quantum orbitals and crystal topologies.',
     domain: 'interface',
@@ -80,7 +81,6 @@ export const projectsData: readonly Project[] = [
       ['Solver', 'VSEPR + Pauling'],
     ],
     repo: 'https://github.com/mahinigam/chemiverse',
-    schematic: 'orbital',
   },
   {
     id: 'gitpolis',
@@ -88,6 +88,7 @@ export const projectsData: readonly Project[] = [
     name: 'GitPolis',
     claim: 'Grows a deterministic 3D city out of any GitHub profile.',
     type: 'Procedural 3D GitHub city',
+    figureCaption: 'Procedural city',
     utility:
       'Turns any public GitHub profile into a deterministic, procedural 3D metropolis where repositories become municipal districts and commit histories extrude skyscrapers. Pairs a Three.js WebGL renderer with a Gemini AI mayor engine and zero-cost Vercel serverless functions.',
     domain: 'interface',
@@ -102,9 +103,6 @@ export const projectsData: readonly Project[] = [
     ],
     repo: 'https://github.com/mahinigam/gitpolis',
     demo: 'https://gitpolis-tau.vercel.app',
-    plate: '/plates/gitpolis.jpg',
-    plateAlt: 'GitPolis showcase city: an isometric 3D city generated from a GitHub profile.',
-    schematic: 'graph',
     caseStudy: {
       problem:
         'A GitHub profile is a list of repositories. It does not show the shape of a body of work: scale, activity, language mix, or how the pieces relate.',
@@ -122,6 +120,7 @@ export const projectsData: readonly Project[] = [
     name: 'ArchAtlas',
     claim: 'Maps system-design primitives into a live, testable topology.',
     type: 'System design workbench',
+    figureCaption: 'Topology workbench',
     utility:
       'An interactive FAANG system design knowledge map, live topology simulator, and distributed consensus workbench. Models queuing theory, Little’s Law latency amplification, Raft split-brain elections, LSM-Tree versus B+Tree storage, and staff-level architecture linting.',
     domain: 'systems',
@@ -136,9 +135,6 @@ export const projectsData: readonly Project[] = [
     ],
     repo: 'https://github.com/mahinigam/archatlas',
     demo: 'https://archatlas-two.vercel.app',
-    plate: '/plates/archatlas.jpg',
-    plateAlt: 'ArchAtlas knowledge map with a connected systems-design graph.',
-    schematic: 'graph',
   },
   {
     id: 'breakpoint',
@@ -146,6 +142,7 @@ export const projectsData: readonly Project[] = [
     name: 'Breakpoint',
     claim: 'Prices credit risk by profit, not by a threshold.',
     type: 'Credit-risk decision system',
+    figureCaption: 'Policy surface',
     utility:
       'A calibrated credit-risk decision system training a 200-feature LightGBM model on 458,913 American Express customers. Calibrates out-of-fold probabilities and optimizes a constrained Grow / Hold / Restrict policy that beats binary minimax across every economic scenario.',
     domain: 'ml',
@@ -160,9 +157,6 @@ export const projectsData: readonly Project[] = [
     ],
     repo: 'https://github.com/mahinigam/breakpoint',
     demo: 'https://mahinigam.github.io/breakpoint/',
-    plate: '/plates/breakpoint.jpg',
-    plateAlt: 'Breakpoint landing page with the headline Grow 60 percent, Hold 31 percent, Exit 9 percent.',
-    schematic: 'ring',
     caseStudy: {
       problem:
         'Credit decisions are usually reduced to approve or decline at a single threshold, which hides the profit and regret behind the cut.',
@@ -173,18 +167,6 @@ export const projectsData: readonly Project[] = [
       ],
       evidence:
         'The policy beats binary minimax in every scenario tested, with a calibrated AUC of 0.9584.',
-      images: [
-        {
-          src: '/plates/breakpoint-action_policy_map.png',
-          alt: 'Action policy map showing the Grow, Hold, and Restrict regions across calibrated risk.',
-          caption: 'Action policy map',
-        },
-        {
-          src: '/plates/breakpoint-profit_curve_stress.png',
-          alt: 'Profit curve under a stress scenario comparing the three-action policy with a binary threshold.',
-          caption: 'Profit under stress',
-        },
-      ],
     },
   },
   {
@@ -193,6 +175,7 @@ export const projectsData: readonly Project[] = [
     name: 'Disvent',
     claim: 'Streams financial events into a sub-second risk and analytics loop.',
     type: 'Event-streaming engine',
+    figureCaption: 'Stream window',
     utility:
       'A real-time event-streaming and analytical engine designed for financial risk operations and fraud detection. Implements Avro-partitioned ingestion, stateful stream processing over sliding windows, low-latency OLAP serving, and a dual-route API.',
     domain: 'data',
@@ -206,7 +189,6 @@ export const projectsData: readonly Project[] = [
       ['Tests', '28 passing'],
     ],
     repo: 'https://github.com/mahinigam/disvent',
-    schematic: 'stream',
   },
   {
     id: '4xl',
@@ -214,6 +196,7 @@ export const projectsData: readonly Project[] = [
     name: '4XL',
     claim: 'Upscales images 4× on-device, with a server fallback when the device cannot.',
     type: 'Hybrid image upscaling',
+    figureCaption: 'Hybrid upscale',
     utility:
       'Performs 4x neural image upscaling through a privacy-first hybrid inference path: WebGPU or WASM in the browser when possible, server fallback when needed. Local mode keeps images on-device after the model cache is populated.',
     domain: 'systems',
@@ -228,7 +211,6 @@ export const projectsData: readonly Project[] = [
     ],
     repo: 'https://github.com/mahinigam/4xl',
     demo: 'https://huggingface.co/spaces/mahinigam/4xl',
-    schematic: 'upscale',
   },
   {
     id: 'ai-risk-manager',
@@ -237,6 +219,7 @@ export const projectsData: readonly Project[] = [
     shortName: 'Risk Manager',
     claim: 'Finds fraud rings by graph, then prices the decision by ROI.',
     type: 'Fraud defense system',
+    figureCaption: 'Abuse ring',
     utility:
       'A production-grade fraud defense system combining merchant-level risk aggregation, NetworkX-powered abuse-ring graph analysis, ROI-optimized decision thresholding, and Gemini-backed threat intelligence reporting.',
     domain: 'ml',
@@ -250,7 +233,6 @@ export const projectsData: readonly Project[] = [
       ['ROI', '93.9% net savings'],
     ],
     repo: 'https://github.com/mahinigam/ai-risk-manager',
-    schematic: 'ring',
   },
   {
     id: 'vocab',
@@ -258,6 +240,7 @@ export const projectsData: readonly Project[] = [
     name: 'Vocab',
     claim: 'Builds a personal word galaxy you can walk through.',
     type: 'iOS word galaxy',
+    figureCaption: 'Word galaxy',
     utility:
       'A cinematic vocabulary journal for building a personal word graph with definitions, synonyms, and persistent local storage. The project focuses on interaction polish, tailored onboarding, and a constellation-style learning surface.',
     domain: 'interface',
@@ -271,7 +254,6 @@ export const projectsData: readonly Project[] = [
       ['Interface', 'Graph-like UI'],
     ],
     repo: 'https://github.com/mahinigam/vocab',
-    schematic: 'constellation',
   },
   {
     id: 'aegismind',
@@ -279,6 +261,7 @@ export const projectsData: readonly Project[] = [
     name: 'AegisMind',
     claim: 'Grounds document answers back to the exact page and box.',
     type: 'Serverless document intelligence',
+    figureCaption: 'Grounded page',
     utility:
       'Audits financial and legal documents with multimodal Gemini inference, deterministic Pydantic outputs, and visual grounding back to exact pages. The system is event-driven on GCP so it can process asynchronously with zero runtime idle cost.',
     domain: 'ml',
@@ -292,7 +275,6 @@ export const projectsData: readonly Project[] = [
       ['Review', 'Human in the loop'],
     ],
     repo: 'https://github.com/mahinigam/aegismind',
-    schematic: 'document',
   },
   {
     id: 'task-scheduler',
@@ -301,6 +283,7 @@ export const projectsData: readonly Project[] = [
     shortName: 'Scheduler',
     claim: 'Keeps asynchronous work alive through retries, claims, and dead letters.',
     type: 'Backend reliability system',
+    figureCaption: 'Retry ladder',
     utility:
       'Implements priority task submission, async workers, retry backoff, dead letter queues, idempotent Lua claims, and worker heartbeat reclamation. It is designed as a production-grade queueing system rather than a toy scheduler.',
     domain: 'data',
@@ -314,7 +297,6 @@ export const projectsData: readonly Project[] = [
       ['Failure sink', 'PostgreSQL DLQ'],
     ],
     repo: 'https://github.com/mahinigam/task-scheduler',
-    schematic: 'queue',
   },
   {
     id: 'atlas-intelligence',
@@ -323,6 +305,7 @@ export const projectsData: readonly Project[] = [
     shortName: 'Atlas.Intel',
     claim: 'Clusters geopolitical signal onto a map-first command surface.',
     type: 'Geopolitical command surface',
+    figureCaption: 'Signal map',
     utility:
       'Fetches geopolitical news from multiple providers, then deduplicates, ranks, clusters, and summarizes country intelligence through a map-first interface. It exposes provider health and pipeline state instead of hiding uncertainty behind a polished headline feed.',
     domain: 'systems',
@@ -337,9 +320,6 @@ export const projectsData: readonly Project[] = [
     ],
     repo: 'https://github.com/mahinigam/atlas-intelligence',
     demo: 'https://atlas-intelligence-two.vercel.app',
-    plate: '/plates/atlas-intelligence.jpg',
-    plateAlt: 'Atlas.Intelligence command center with a world map focused on India and a signal panel.',
-    schematic: 'graph',
   },
 ]
 

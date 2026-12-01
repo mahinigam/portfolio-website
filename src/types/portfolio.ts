@@ -6,16 +6,6 @@ export type DomainId = 'ml' | 'data' | 'interface' | 'systems'
 
 export type ProjectStatus = 'live' | 'repo'
 
-export type SchematicKind =
-  | 'graph'
-  | 'orbital'
-  | 'stream'
-  | 'upscale'
-  | 'ring'
-  | 'constellation'
-  | 'document'
-  | 'queue'
-
 export interface Domain {
   id: DomainId
   label: string
@@ -23,17 +13,10 @@ export interface Domain {
   description: string
 }
 
-export interface CaseStudyImage {
-  src: string
-  alt: string
-  caption?: string
-}
-
 export interface CaseStudy {
   problem: string
   approach: readonly string[]
   evidence: string
-  images?: readonly CaseStudyImage[]
 }
 
 export interface Project {
@@ -43,6 +26,7 @@ export interface Project {
   shortName?: string
   claim: string
   type: string
+  figureCaption: string
   utility: string
   domain: DomainId
   status: ProjectStatus
@@ -51,9 +35,6 @@ export interface Project {
   metrics: readonly MetricTuple[]
   repo: string
   demo?: string
-  plate?: string
-  plateAlt?: string
-  schematic: SchematicKind
   caseStudy?: CaseStudy
 }
 

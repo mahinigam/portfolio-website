@@ -35,9 +35,7 @@ test('every project is fully described for both modes', () => {
     assert.match(project.repo, /^https:\/\/github\.com\/mahinigam\//)
     assert.ok(domains.some((domain) => domain.id === project.domain), `${project.id} has a known domain`)
     assert.equal(typeof project.featured, 'boolean')
-    if (project.plate) {
-      assert.ok(project.plateAlt, `${project.id} plate needs alt text`)
-    }
+    assert.ok(project.figureCaption.length > 2, `${project.id} needs a figure caption`)
   }
 })
 
@@ -68,4 +66,12 @@ test('chart layout covers every project and produces shared-tool edges', () => {
     assert.ok(POSITIONS[edge.b], `edge references unknown project ${edge.b}`)
     assert.ok(edge.shared >= 2 || edge.path.length > 0)
   }
+})
+
+test('every project has a bespoke drawn plate', async () => {
+  const { FIGURE_IDS } = await import('../../src/components/figures/ids.ts')
+  assert.deepEqual(
+    [...FIGURE_IDS].sort(),
+    projectsData.map(({ id }) => id).sort(),
+  )
 })

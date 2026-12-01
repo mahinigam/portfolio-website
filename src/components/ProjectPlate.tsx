@@ -1,52 +1,27 @@
 import { useMode } from '../hooks/useMode'
 import type { Project } from '../types/portfolio'
-import SchematicPlate, { SchematicGlyph } from './SchematicPlate'
+import FigurePlate from './figures/FigurePlate'
 
 interface ProjectPlateProps {
   project: Project
   className?: string
-  priority?: boolean
   compact?: boolean
 }
 
-export default function ProjectPlate({
-  project,
-  className = '',
-  priority = false,
-  compact = false,
-}: ProjectPlateProps) {
+export default function ProjectPlate({ project, className = '', compact = false }: ProjectPlateProps) {
   const { mode } = useMode()
   const radius = mode === 'instrument' ? 'rounded-[3px]' : ''
 
-  if (compact && !project.plate) {
-    return (
-      <div className={`relative aspect-[8/5] overflow-hidden bg-surface ${radius} ${className}`}>
-        <SchematicGlyph kind={project.schematic} />
-      </div>
-    )
-  }
-
   return (
-    <div className={`relative aspect-[8/5] overflow-hidden bg-surface ${radius} ${className}`}>
-      {project.plate ? (
-        <img
-          src={project.plate}
-          alt={project.plateAlt ?? `${project.name} interface`}
-          width={1600}
-          height={1000}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <SchematicPlate
-          kind={project.schematic}
-          title={project.name}
-          compact={compact}
-          figure={project.index}
-          className="h-full w-full"
-        />
+    <>
+      <div className={`relative aspect-[8/5] overflow-hidden bg-surface ${radius} ${className}`}>
+        <FigurePlate project={project} compact={compact} className="h-full w-full" />
+      </div>
+      {!compact && (
+        <span className="mt-2 block font-data text-[9px] tracking-[0.02em] text-muted sm:hidden">
+          Fig. {project.index} — {project.figureCaption}
+        </span>
       )}
-    </div>
+    </>
   )
 }
