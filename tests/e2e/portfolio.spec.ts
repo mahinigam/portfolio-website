@@ -29,10 +29,10 @@ test.describe('Portfolio', () => {
     const index = page.locator('#index')
     const filters = index.getByRole('group', { name: 'Filter the index by domain' })
     await filters.getByRole('button', { name: /Intelligence/ }).click()
-    await expect(index.getByText('GitPolis')).toHaveCount(0)
-    await expect(index.getByText('Breakpoint')).toBeVisible()
+    await expect(index.getByText('GitPolis', { exact: true })).toHaveCount(0)
+    await expect(index.getByText('Breakpoint', { exact: true })).toBeVisible()
     await filters.getByRole('button', { name: 'All' }).click()
-    await expect(index.getByText('GitPolis')).toBeVisible()
+    await expect(index.getByText('GitPolis', { exact: true })).toBeVisible()
 
     // The mode switch changes the lens, keeps the claim, and persists.
     await page.getByRole('group', { name: 'View mode' }).getByRole('button', { name: 'Instrument' }).click()
