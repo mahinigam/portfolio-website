@@ -1,48 +1,66 @@
-# Mahi Nigam — Portfolio
+# Mahi Nigam — Systems, made legible
 
-One portfolio, two lenses. The same twelve shipped systems are rendered as a printed **Atlas** (editorial, cartographic, bone-and-vermilion) and as an **Instrument** (dark, operational, tabular), switchable in one click without changing the content.
+A portfolio of twelve systems, read as an atlas. One editorial surface: a navigable chart, three featured plates, a filterable index, and a page for every system. Each project is drawn from its own data rather than illustrated with stock imagery.
 
-Built with **React 19**, **TypeScript**, **Vite 7**, and **Tailwind CSS v4**. No UI framework, no animation library.
+Built with **React 19**, **TypeScript**, **Vite 7**, and **Tailwind CSS v4**. No UI framework, no component library.
 
 ## The idea
 
-- **Atlas** is how you *read* the work: a chart of twelve systems as territories, three featured plates, and an index.
-- **Instrument** is how you *work* the work: a live node network, a master–detail system register, and a mission-report case study.
-- Mode changes the lens, never the content. Same claims, same metrics, same copy — only composition, type, colour, and interaction change.
-
-A custom particle transition plays on every switch: stippled ink on bone when moving to Atlas, amber scan streaks when moving to Instrument. It is drawn on a canvas from the click origin, respects `prefers-reduced-motion`, and lasts ~1.1s.
+- **One atlas, not a card grid.** Twelve systems are placed across four domains — intelligence, data, interface, and systems — and connected by the tools they actually share.
+- **Every project gets a plate.** Twelve bespoke SVG figures, one per system, drawn from its architecture, metrics, and behaviour. No screenshots standing in for thinking.
+- **Every project gets a page.** The same route, `#/work/:id`, works for all twelve. Three featured systems get the full problem / approach / evidence spread; the rest get the plate, metrics, stack, and links.
+- **The interface is part of the argument.** A film-style opening, a scroll-aware chart, and a full-page disintegration on project open. All of it respects `prefers-reduced-motion`.
 
 ## Features
 
-- **Dual-mode theming** via `data-mode` on `<html>` and CSS custom properties (`src/index.css`).
-- **Mode persistence**: `localStorage` (`mn.mode`), deep-link (`?mode=atlas|instrument`), `Shift+M`, and OS colour-scheme default — resolved before first paint to avoid a flash.
-- **Navigable chart** (`src/data/chartLayout.ts`): one shared layout for both modes; edges are generated from tools the projects actually share. Atlas draws labelled links over an SVG; Instrument draws a grid and node network.
-- **Case studies** (`src/modes/CaseStudyView.tsx`): shared route `#/work/:id`, editorial spread in Atlas, report layout in Instrument.
-- **Real imagery**: live captures of GitPolis, Breakpoint, 4XL, Atlas.Intelligence, and ArchAtlas, plus Breakpoint's own evaluation charts. Projects without a runnable UI get annotated schematics drawn from their data.
-- **Accessibility**: skip link, keyboard-operable chart nodes and register rows, `aria-pressed` mode control, visible focus, contrast-checked muted text, reduced-motion fallbacks.
+- **Atlas home** (`src/modes/atlas/AtlasHome.tsx`): chart, featured work, filterable index, method notes, and contact.
+- **Navigable chart** (`src/data/chartLayout.ts`): one shared layout; edges are generated from tools the projects actually share.
+- **Bespoke plates** (`src/components/figures/`): twelve deterministic SVG figures built from each project's data.
+- **Case studies** (`src/modes/CaseStudyView.tsx`): shared route and plate for all twelve; the three featured systems also get a problem / approach / evidence spread.
+- **Snap transition** (`src/components/snap-transition/`): opening a project captures the current viewport, then disintegrates it with a WebGL2 particle sweep, Kirby krackle edge, and wind. The snapshot is pre-captured while the page is idle and reused on click.
+- **Bond intro** (`src/components/bond-intro/`): a GSAP + Web Audio opening sequence with film grain, a reticle, and an iris reveal. Plays once per tab session, skippable with `Esc`, replayable from the footer.
 - **Content model** (`src/data/projectsData.ts`): one source of truth — claim, domain, status, metrics, stack, case study, images, links.
+- **Accessibility**: skip link, keyboard-operable chart nodes and index rows, visible focus, contrast-checked muted text, and reduced-motion fallbacks for the intro and the snap.
+- **Performance**: the snap capture copies only the style properties the design uses, culls offscreen chunks, and collapses fully above-viewport subtrees into same-size boxes so dense SVG plates are never restyled.
+
+## Routes and flags
+
+| URL | Behaviour |
+| --- | --- |
+| `/` | Atlas home |
+| `/#/work/codebase-cartographer` | Case study for a project |
+| `/?skipIntro=true` | Skip the opening sequence |
 
 ## Structure
 
 ```
 src/
-  data/           projectsData.ts, chartLayout.ts, method.ts
+  components/
+    bond-intro/       GSAP + Web Audio opening sequence
+    snap-transition/  viewport capture, style allowlist, WebGL2 disintegration
+    figures/          twelve bespoke SVG plates + shared primitives
+    AtlasChart.tsx    shared chart layout and node network
+    ProjectPlate.tsx  plate wrapper
+    Nav.tsx           sticky navigation
+    Footer.tsx        contact links and intro replay
+  data/               projectsData.ts, chartLayout.ts, method.ts
+  hooks/              useRoute.ts
   modes/
-    atlas/        AtlasHome
-    instrument/   InstrumentHome, InstrumentNetwork
+    atlas/            AtlasHome
     CaseStudyView.tsx
-  components/     Nav, Footer, ModeProvider, ModeToggle, ParticleTransition,
-                  AtlasChart, Metrics, ProjectPlate, ProjectLinks, SchematicPlate,
-                  SectionHeading, Reveal, CopyEmail
-  hooks/          modeContext.ts, useMode.ts, useRoute.ts
-  types/          portfolio.ts
+  types/              portfolio.ts
+tests/
+  unit/               data, chart, and transition invariants
+  e2e/                Playwright flows (desktop + mobile)
 ```
 
 ## Tech stack
 
 - React 19, TypeScript (strict), Vite 7
 - Tailwind CSS v4 with CSS-first `@theme` tokens
-- Self-hosted `@fontsource` type: Libre Franklin + Source Serif 4 (Atlas), Public Sans (Instrument), Monaspace (`public/fonts/`) for figures and code
+- GSAP for the opening timeline; everything else is CSS, Canvas 2D, or WebGL2
+- `modern-screenshot` for viewport capture
+- Self-hosted type: Libre Franklin + Source Serif 4 + Monaspace (`public/fonts/`)
 - Lucide icons
 - Testing: Node test runner, Playwright, ESLint
 - Deployment: Vercel (Analytics, Speed Insights)
@@ -52,9 +70,18 @@ src/
 ```bash
 npm run dev        # Start Vite dev server
 npm run typecheck  # Strict TypeScript check
-npm test           # Unit tests (data and chart invariants)
+npm test           # Unit tests (data, chart, and transition invariants)
 npm run lint       # ESLint
 npm run build      # Typecheck and build to dist/
 npm run preview    # Preview the production build
-npm run test:e2e   # Playwright smoke tests (desktop + mobile)
+npm run test:e2e   # Playwright flows (desktop + mobile)
 ```
+
+## Release 3.2
+
+- Refreshed the share card at 1200×630 with the current Atlas identity and a real project plate.
+- Made the project-open transition fast on the scrolled index: pre-captured viewport, offscreen culling, and a style-property allowlist.
+- Corrected the scrolled snapshot: tall clone + crop, sticky header kept in flow, and pixel-checked alignment.
+- Added end-to-end coverage for opening a project from the scrolled index.
+
+See the [v3.2.0 tag](https://github.com/mahinigam/portfolio-website/releases/tag/v3.2.0) for the full change set.
