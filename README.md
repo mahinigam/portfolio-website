@@ -79,9 +79,10 @@ npm run test:e2e   # Playwright flows (desktop + mobile)
 
 ## Release 3.2
 
+- **3.2.1:** Removed unused assets, fonts, and dependencies, and replaced the oversized favicon with a square 180×180 icon.
 - Refreshed the share card at 1200×630 with the current Atlas identity and a real project plate.
 - Made the project-open transition fast on the scrolled index: pre-captured viewport, offscreen culling, and a style-property allowlist.
 - Corrected the scrolled snapshot: tall clone + crop, sticky header kept in flow, and pixel-checked alignment.
 - Added end-to-end coverage for opening a project from the scrolled index.
 
-See the [v3.2.0 tag](https://github.com/mahinigam/portfolio-website/releases/tag/v3.2.0) for the full change set.
+See the [v3.2.1 release](https://github.com/mahinigam/portfolio-website/releases/tag/v3.2.1) for the full change set.
