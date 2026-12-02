@@ -171,6 +171,31 @@ test('computeMusicFade stays full before the window and dives quadratically insi
   assert.equal(computeMusicFade(13.9, Number.NaN, 2.7) < 0.1, true)
 })
 
+test('computeMusicFade crushes the final 0.5-0.7s to near-silence', () => {
+  const end = 14.34
+  const at = (secLeft: number) => computeMusicFade(end - secLeft, end, 2.7)
+
+  // Clearly quiet in the last stretch, dropping fast toward silence.
+  assert.ok(at(0.7) < 0.07)
+  assert.ok(at(0.6) < 0.05)
+  assert.ok(at(0.5) < 0.02)
+  assert.ok(at(0.3) < 0.002)
+  assert.ok(at(0.1) < 1e-4)
+  assert.ok(at(0.01) < 1e-6)
+
+  // Monotonic: every later sample is quieter than the one before it.
+  for (let left = 0.7; left > 0.02; left -= 0.05) {
+    assert.ok(at(left - 0.05) <= at(left))
+  }
+
+  // A zero silent tail disables only the extra crush, keeping the base curve.
+  const noTail = computeMusicFade(end - 0.5, end, 2.7, 0)
+  assert.ok(Math.abs(noTail - (0.5 / 2.7) ** 2) < 1e-6)
+
+  // A tail longer than the whole window is clamped to the fade window.
+  assert.ok(computeMusicFade(end - 0.4, end, 0.8, 5) <= 1)
+})
+
 test('computeExitZoomRadius clears all viewport corners across aspect ratios', () => {
   const squareRadius = computeExitZoomRadius(1000, 1000)
   assert.ok(Math.abs(squareRadius - Math.SQRT1_2 * 1.18) < 1e-6)

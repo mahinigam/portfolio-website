@@ -143,16 +143,20 @@ export function computeExitZoomRadius(width: number, height: number): number {
 export const INTRO_AUDIO_FALLBACK_SEC = 14.314;
 /** Default fade-out window (seconds) applied to the last stretch of the intro music. */
 export const INTRO_AUDIO_FADE_OUT_SEC = 2.7;
+/** Final stretch (seconds) where the music is driven to near-silence. */
+export const INTRO_AUDIO_SILENT_TAIL_SEC = 0.65;
 
 /**
  * Music fade multiplier for a given intro playback time.
- * Silent (0) at the end of the track, full volume (1) before the fade window,
- * with a squared curve so the tail drops away faster than a linear ramp.
+ * Full volume (1) before the fade window, then a squared curve across the window,
+ * with a steeper cubic crush over the final silent tail so the last ~0.6s is
+ * effectively inaudible. Returns 0 at and after the end of the track.
  */
 export function computeMusicFade(
   introSec: number,
   audioEndSec: number,
-  fadeOutSec: number = INTRO_AUDIO_FADE_OUT_SEC
+  fadeOutSec: number = INTRO_AUDIO_FADE_OUT_SEC,
+  silentTailSec: number = INTRO_AUDIO_SILENT_TAIL_SEC
 ): number {
   const end = Number.isFinite(audioEndSec) && audioEndSec > 0
     ? audioEndSec
@@ -163,7 +167,15 @@ export function computeMusicFade(
   const fade = fadeCandidate > 0 ? Math.min(fadeCandidate, end) : 0;
   if (fade === 0 || introSec <= end - fade) return 1;
 
-  const progress = Math.max(0, Math.min(1, (introSec - (end - fade)) / fade));
-  const remaining = 1 - progress;
-  return remaining * remaining;
+  const remainingSec = Math.max(0, end - introSec);
+  const base = Math.min(1, remainingSec / fade) ** 2;
+
+  const tailCandidate = Number.isFinite(silentTailSec)
+    ? silentTailSec
+    : INTRO_AUDIO_SILENT_TAIL_SEC;
+  const tail = tailCandidate > 0 ? Math.min(tailCandidate, fade) : 0;
+  if (tail === 0) return base;
+
+  const tailGain = Math.min(1, remainingSec / tail) ** 3;
+  return base * tailGain;
 }
