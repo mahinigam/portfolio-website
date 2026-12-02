@@ -97,7 +97,7 @@ export function BondIntro({
     const engine = audioRef.current;
     if (!engine) return;
     const nextMuted = !engine.isMuted();
-    engine.setMuted(nextMuted);
+    engine.setMuted(nextMuted, timelineRef.current?.time() ?? 0);
     setIsMuted(nextMuted);
   }, []);
 
@@ -116,20 +116,23 @@ export function BondIntro({
 
     const audio = new BondAudioEngine(
       mergedConfig.enableAudio,
-      mergedConfig.audioVolume
+      mergedConfig.audioVolume,
+      mergedConfig.audioSrc
     );
     audioRef.current = audio;
     if (mergedConfig.enableAudio) {
-      void audio.initAndUnlock();
+      void audio.initAndUnlock(0);
     }
 
     const unlockOnGesture = () => {
       if (!audio.isMuted() && !audio.isRunning()) {
-        void audio.initAndUnlock();
+        void audio.initAndUnlock(timelineRef.current?.time() ?? 0);
       }
     };
     window.addEventListener('pointerdown', unlockOnGesture, { passive: true });
+    window.addEventListener('touchstart', unlockOnGesture, { passive: true });
     window.addEventListener('keydown', unlockOnGesture, { passive: true });
+    window.addEventListener('wheel', unlockOnGesture, { passive: true });
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -155,6 +158,8 @@ export function BondIntro({
       time: 0,
       dotProgress: 0,
       dotOpacity: 1,
+      dotProgress2: -1,
+      dotOpacity2: 0.42,
       barrelCenterX: startBarrelX,
       barrelCenterY: 0,
       apertureRadius: 0.0,
@@ -176,9 +181,34 @@ export function BondIntro({
     };
     window.addEventListener('resize', handleResize);
 
+    const speed = Math.max(0.4, mergedConfig.timing.speedMultiplier);
+    const zoomDur = Math.max(0.55, mergedConfig.timing.zoomDurationSec);
+    let lastDotTriggered = -1;
+    let lastDot2Triggered = -1;
+    let revealFired = false;
+
     const startTime = performance.now();
     let rafId = 0;
     const tick = (now: number) => {
+      const musicTime = audio.getMusicTimeSec();
+      const activeTl = timelineRef.current;
+      if (musicTime !== null && activeTl && !activeTl.paused()) {
+        const targetTlTime = musicTime * speed;
+        if (Math.abs(activeTl.time() - targetTlTime) > 0.016) {
+          activeTl.time(targetTlTime);
+        }
+      }
+
+      if (activeTl) {
+        const introSec = activeTl.time() / speed;
+        if (introSec >= 12.35) {
+          const fadeProgress = Math.min(1, (introSec - 12.35) / (14.314 - 12.35));
+          audio.setMusicFade(0.5 * (1 + Math.cos(Math.PI * fadeProgress)));
+        } else {
+          audio.setMusicFade(1);
+        }
+      }
+
       renderState.time = (now - startTime) * 0.001;
       renderer.render(renderState);
 
@@ -192,11 +222,6 @@ export function BondIntro({
     };
     rafId = window.requestAnimationFrame(tick);
 
-    const speed = Math.max(0.4, mergedConfig.timing.speedMultiplier);
-    const zoomDur = Math.max(0.55, mergedConfig.timing.zoomDurationSec);
-    let lastDotTriggered = -1;
-    let revealFired = false;
-
     const tl = gsap.timeline({
       defaults: { ease: 'none' },
       onComplete: finishIntro,
@@ -206,7 +231,7 @@ export function BondIntro({
 
     tl.to(renderState, {
       dotProgress: 1.0,
-      duration: 1.25,
+      duration: 2.4,
       ease: 'power1.inOut',
       onUpdate: () => {
         const beat = Math.min(4, Math.floor(renderState.dotProgress / 0.2));
@@ -217,32 +242,50 @@ export function BondIntro({
       },
     });
 
-    tl.addLabel('barrelOpen', 1.25);
+    tl.fromTo(
+      renderState,
+      { dotProgress2: 0.0 },
+      {
+        dotProgress2: 1.0,
+        duration: 2.4,
+        ease: 'power1.inOut',
+        onUpdate: () => {
+          const beat = Math.min(4, Math.floor(renderState.dotProgress2 / 0.2));
+          if (beat > lastDot2Triggered) {
+            lastDot2Triggered = beat;
+            audio.playDotPulse(beat);
+          }
+        },
+      },
+      2.4
+    );
+
+    tl.addLabel('barrelOpen', 4.8);
     tl.call(() => audio.playBarrelOpen(), undefined, 'barrelOpen');
 
     tl.set(renderState, { apertureRadius: 0.068 }, 'barrelOpen');
-    tl.to(renderState, { dotOpacity: 0, duration: 0.18, ease: 'power2.out' }, 'barrelOpen');
-    tl.to(renderState, { barrelOpacity: 1, apertureRadius: 0.245, duration: 0.42, ease: 'expo.out' }, 'barrelOpen');
-    tl.to(renderState, { barrelCenterX: -halfW * 0.09, barrelTwist: 0.45, duration: 0.58, ease: 'power2.inOut' }, 'barrelOpen+=0.18');
-    tl.to(renderState, { barrelCenterX: 0, barrelTwist: 0.68, duration: 0.42, ease: 'power3.out' }, 'barrelOpen+=0.76');
+    tl.to(renderState, { dotOpacity: 0, dotOpacity2: 0, duration: 0.28, ease: 'power2.out' }, 'barrelOpen');
+    tl.to(renderState, { barrelOpacity: 1, apertureRadius: 0.245, duration: 0.62, ease: 'expo.out' }, 'barrelOpen');
+    tl.to(renderState, { barrelCenterX: -halfW * 0.14, barrelTwist: 0.42, duration: 1.15, ease: 'power2.inOut' }, 'barrelOpen+=0.18');
+    tl.to(renderState, { barrelCenterX: 0, barrelTwist: 0.68, duration: 1.12, ease: 'power3.out' }, 'barrelOpen+=1.33');
 
-    tl.addLabel('centerLock', 2.18);
-    tl.to(renderState, { reticleAlpha: 1, duration: 0.35, ease: 'power2.out' }, 'centerLock');
+    tl.addLabel('centerLock', 7.25);
+    tl.to(renderState, { reticleAlpha: 1, duration: 0.75, ease: 'power2.out' }, 'centerLock');
 
     if (lensTextRef.current) {
       tl.fromTo(
         lensTextRef.current,
         { opacity: 0, scale: 0.88, filter: 'blur(10px)' },
-        { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.46, ease: 'power3.out' },
-        'centerLock+=0.05'
+        { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.95, ease: 'power3.out' },
+        'centerLock+=0.10'
       );
     }
 
-    tl.addLabel('peakBeat', 2.68);
+    tl.addLabel('peakBeat', 10.75);
     tl.call(() => audio.playTargetLock(), undefined, 'peakBeat');
-    tl.to(renderState, { reticleLock: 1, duration: 0.24, ease: 'back.out(2.2)' }, 'peakBeat');
+    tl.to(renderState, { reticleLock: 1, duration: 0.45, ease: 'back.out(2.2)' }, 'peakBeat');
 
-    tl.addLabel('irisZoom', 3.28);
+    tl.addLabel('irisZoom', 11.65);
     tl.call(
       () => {
         audio.playIrisZoom(zoomDur / speed);
@@ -273,7 +316,9 @@ export function BondIntro({
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pointerdown', unlockOnGesture);
+      window.removeEventListener('touchstart', unlockOnGesture);
       window.removeEventListener('keydown', unlockOnGesture);
+      window.removeEventListener('wheel', unlockOnGesture);
       tl.kill();
       timelineRef.current = null;
       renderer.dispose();

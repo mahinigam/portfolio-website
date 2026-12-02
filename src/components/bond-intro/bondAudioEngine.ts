@@ -9,14 +9,19 @@ function getAudioContextConstructor(): BrowserAudioContext | null {
 export class BondAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private musicEl: HTMLAudioElement | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private muted: boolean;
   private volume: number;
+  private audioSrc: string | null;
   private disposed = false;
 
-  constructor(enabled: boolean, volume = 0.72) {
+  constructor(enabled: boolean, volume = 0.72, audioSrc: string | null = null) {
     this.muted = !enabled;
     this.volume = Math.max(0, Math.min(1, volume));
+    this.audioSrc = audioSrc;
   }
 
   public isMuted(): boolean {
@@ -24,11 +29,27 @@ export class BondAudioEngine {
   }
 
   public isRunning(): boolean {
-    return this.ctx?.state === 'running';
+    return (
+      this.ctx?.state === 'running' &&
+      (this.musicEl === null || !this.musicEl.paused)
+    );
+  }
+
+  public getMusicTimeSec(): number | null {
+    if (
+      this.disposed ||
+      this.muted ||
+      !this.musicEl ||
+      this.musicEl.paused ||
+      !Number.isFinite(this.musicEl.currentTime)
+    ) {
+      return null;
+    }
+    return this.musicEl.currentTime;
   }
 
   /** Must be called on mount and optionally inside pointer/key handlers to unlock autoplay. */
-  public async initAndUnlock(): Promise<boolean> {
+  public async initAndUnlock(timelineTimeSec = 0): Promise<boolean> {
     if (this.disposed) return false;
     const AudioCtx = getAudioContextConstructor();
     if (!AudioCtx) return false;
@@ -45,9 +66,29 @@ export class BondAudioEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : this.volume;
 
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = this.audioSrc ? 0.28 : 1.0;
+      this.sfxGain.connect(this.masterGain);
+
       this.masterGain.connect(compressor);
       compressor.connect(this.ctx.destination);
       this.noiseBuffer = this.createNoiseBuffer(this.ctx, 2.5);
+
+      if (this.audioSrc && typeof Audio !== 'undefined') {
+        try {
+          const el = new Audio(this.audioSrc);
+          el.preload = 'auto';
+          el.crossOrigin = 'anonymous';
+          const source = this.ctx.createMediaElementSource(el);
+          this.musicGain = this.ctx.createGain();
+          this.musicGain.gain.value = 0.92;
+          source.connect(this.musicGain);
+          this.musicGain.connect(this.masterGain);
+          this.musicEl = el;
+        } catch {
+          this.musicEl = null;
+        }
+      }
     }
 
     if (this.ctx.state === 'suspended') {
@@ -58,10 +99,37 @@ export class BondAudioEngine {
       }
     }
 
+    if (!this.muted && this.musicEl && this.musicEl.paused) {
+      this.syncMusicToTime(timelineTimeSec);
+      try {
+        await this.musicEl.play();
+      } catch {
+        // Autoplay blocked until next user gesture; unlockOnGesture will retry
+      }
+    }
+
     return this.ctx.state === 'running';
   }
 
-  public setMuted(muted: boolean): void {
+  public syncMusicToTime(timelineTimeSec: number): void {
+    if (!this.musicEl) return;
+    const target = Math.max(0, timelineTimeSec);
+    if (Math.abs(this.musicEl.currentTime - target) > 0.12) {
+      try {
+        this.musicEl.currentTime = target;
+      } catch {
+        // Ignore seek errors before metadata is loaded
+      }
+    }
+  }
+
+  public setMusicFade(factor: number): void {
+    if (!this.ctx || !this.musicGain) return;
+    const clamped = Math.max(0.0001, Math.min(1, factor));
+    this.musicGain.gain.setTargetAtTime(0.92 * clamped, this.ctx.currentTime, 0.025);
+  }
+
+  public setMuted(muted: boolean, timelineTimeSec = 0): void {
     this.muted = muted;
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
@@ -72,8 +140,10 @@ export class BondAudioEngine {
         0.025
       );
     }
-    if (!muted) {
-      void this.initAndUnlock();
+    if (muted && this.musicEl && !this.musicEl.paused) {
+      this.musicEl.pause();
+    } else if (!muted) {
+      void this.initAndUnlock(timelineTimeSec);
     }
   }
 
@@ -81,7 +151,7 @@ export class BondAudioEngine {
   public playDotPulse(stepIndex: number): void {
     if (!this.canPlay()) return;
     const ctx = this.ctx!;
-    const out = this.masterGain!;
+    const out = this.sfxGain ?? this.masterGain!;
     const now = ctx.currentTime;
 
     const freqs = [110, 123.47, 130.81, 146.83, 164.81];
@@ -126,7 +196,7 @@ export class BondAudioEngine {
   public playBarrelOpen(): void {
     if (!this.canPlay()) return;
     const ctx = this.ctx!;
-    const out = this.masterGain!;
+    const out = this.sfxGain ?? this.masterGain!;
     const now = ctx.currentTime;
 
     const chordFreqs = [82.41, 123.47, 196.0, 311.13, 369.99];
@@ -184,7 +254,7 @@ export class BondAudioEngine {
   public playTargetLock(): void {
     if (!this.canPlay()) return;
     const ctx = this.ctx!;
-    const out = this.masterGain!;
+    const out = this.sfxGain ?? this.masterGain!;
     const now = ctx.currentTime;
 
     const sub = ctx.createOscillator();
@@ -225,7 +295,7 @@ export class BondAudioEngine {
   public playIrisZoom(durationSec: number): void {
     if (!this.canPlay() || !this.noiseBuffer) return;
     const ctx = this.ctx!;
-    const out = this.masterGain!;
+    const out = this.sfxGain ?? this.masterGain!;
     const now = ctx.currentTime;
     const dur = Math.max(0.5, durationSec);
 
@@ -252,10 +322,17 @@ export class BondAudioEngine {
 
   public dispose(): void {
     this.disposed = true;
+    if (this.musicEl) {
+      this.musicEl.pause();
+      this.musicEl.src = '';
+      this.musicEl = null;
+    }
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;
       this.masterGain = null;
+      this.sfxGain = null;
+      this.musicGain = null;
       this.noiseBuffer = null;
     }
   }

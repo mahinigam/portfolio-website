@@ -2,6 +2,8 @@ export interface BondRenderState {
   time: number;
   dotProgress: number;
   dotOpacity: number;
+  dotProgress2: number;
+  dotOpacity2: number;
   barrelCenterX: number;
   barrelCenterY: number;
   apertureRadius: number;
@@ -24,6 +26,45 @@ const vec2 POSITIONS[3] = vec2[3](
   vec2( 3.0, -1.0),
   vec2(-1.0,  3.0)
 );
+void applyDotPass(
+  vec2 pw,
+  float halfW,
+  float aa,
+  float progress,
+  float opacity,
+  inout vec3 outColor,
+  inout float outAlpha
+) {
+  if (progress < 0.0 || opacity <= 0.001) return;
+  float spanStart = -halfW * 0.70;
+  float spanEnd = halfW * 0.50;
+  float dotRadius = 0.068;
+
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float trigger = fi * 0.20;
+    float localAge = progress - trigger;
+
+    if (localAge >= 0.0) {
+      float xPos = mix(spanStart, spanEnd, fi / 4.0);
+      float pop = smoothstep(0.0, 0.045, localAge);
+      float trailFade = (i < 4) ? exp(-max(localAge - 0.14, 0.0) * 5.2) : 1.0;
+      float dotVis = pop * trailFade * opacity;
+
+      if (dotVis > 0.002) {
+        float dr = length(pw - vec2(xPos, 0.0));
+        float circle = 1.0 - smoothstep(dotRadius - aa * 1.4, dotRadius + aa * 1.4, dr);
+        float halation = exp(-dr * 15.0) * 0.16;
+
+        vec3 ivory = vec3(0.96, 0.96, 0.96);
+        outColor = mix(outColor, ivory, clamp(circle * dotVis, 0.0, 1.0));
+        outColor += ivory * halation * dotVis;
+        outAlpha = max(outAlpha, circle * dotVis);
+      }
+    }
+  }
+}
+
 void main() {
   gl_Position = vec4(POSITIONS[gl_VertexID], 0.0, 1.0);
 }
@@ -36,6 +77,8 @@ uniform vec2 u_resolution;
 uniform float u_time;
 uniform float u_dotProgress;
 uniform float u_dotOpacity;
+uniform float u_dotProgress2;
+uniform float u_dotOpacity2;
 uniform vec2 u_barrelCenter;
 uniform float u_apertureRadius;
 uniform float u_barrelOpacity;
@@ -55,6 +98,45 @@ float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
+}
+
+void applyDotPass(
+  vec2 pw,
+  float halfW,
+  float aa,
+  float progress,
+  float opacity,
+  inout vec3 outColor,
+  inout float outAlpha
+) {
+  if (progress < 0.0 || opacity <= 0.001) return;
+  float spanStart = -halfW * 0.70;
+  float spanEnd = halfW * 0.50;
+  float dotRadius = 0.068;
+
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float trigger = fi * 0.20;
+    float localAge = progress - trigger;
+
+    if (localAge >= 0.0) {
+      float xPos = mix(spanStart, spanEnd, fi / 4.0);
+      float pop = smoothstep(0.0, 0.045, localAge);
+      float trailFade = (i < 4) ? exp(-max(localAge - 0.14, 0.0) * 5.2) : 1.0;
+      float dotVis = pop * trailFade * opacity;
+
+      if (dotVis > 0.002) {
+        float dr = length(pw - vec2(xPos, 0.0));
+        float circle = 1.0 - smoothstep(dotRadius - aa * 1.4, dotRadius + aa * 1.4, dr);
+        float halation = exp(-dr * 15.0) * 0.16;
+
+        vec3 ivory = vec3(0.96, 0.96, 0.96);
+        outColor = mix(outColor, ivory, clamp(circle * dotVis, 0.0, 1.0));
+        outColor += ivory * halation * dotVis;
+        outAlpha = max(outAlpha, circle * dotVis);
+      }
+    }
+  }
 }
 
 void main() {
@@ -160,35 +242,8 @@ void main() {
   outColor = mix(exteriorCol, interiorCol, insideMask);
   outAlpha = mix(1.0, interiorAlpha, insideMask);
 
-  if (u_dotProgress >= 0.0 && u_dotOpacity > 0.001) {
-    float spanStart = -halfW * 0.70;
-    float spanEnd = halfW * 0.50;
-    float dotRadius = 0.068;
-
-    for (int i = 0; i < 5; i++) {
-      float fi = float(i);
-      float trigger = fi * 0.20;
-      float localAge = u_dotProgress - trigger;
-
-      if (localAge >= 0.0) {
-        float xPos = mix(spanStart, spanEnd, fi / 4.0);
-        float pop = smoothstep(0.0, 0.045, localAge);
-        float trailFade = (i < 4) ? exp(-max(localAge - 0.14, 0.0) * 5.2) : 1.0;
-        float dotVis = pop * trailFade * u_dotOpacity;
-
-        if (dotVis > 0.002) {
-          float dr = length(pw - vec2(xPos, 0.0));
-          float circle = 1.0 - smoothstep(dotRadius - aa * 1.4, dotRadius + aa * 1.4, dr);
-          float halation = exp(-dr * 15.0) * 0.16;
-
-          vec3 ivory = vec3(0.96, 0.96, 0.96);
-          outColor = mix(outColor, ivory, clamp(circle * dotVis, 0.0, 1.0));
-          outColor += ivory * halation * dotVis;
-          outAlpha = max(outAlpha, circle * dotVis);
-        }
-      }
-    }
-  }
+  applyDotPass(pw, halfW, aa, u_dotProgress, u_dotOpacity, outColor, outAlpha);
+  applyDotPass(pw, halfW, aa, u_dotProgress2, u_dotOpacity2, outColor, outAlpha);
 
   float grainSeed = fract(u_time * 24.0);
   float grain = (hash21(gl_FragCoord.xy + grainSeed * 100.0) - 0.5) * u_grainIntensity;
@@ -303,6 +358,8 @@ export class BondRenderer {
         'u_time',
         'u_dotProgress',
         'u_dotOpacity',
+        'u_dotProgress2',
+        'u_dotOpacity2',
         'u_barrelCenter',
         'u_apertureRadius',
         'u_barrelOpacity',
@@ -354,6 +411,8 @@ export class BondRenderer {
     gl.uniform1f(this.uniforms.u_time, s.time);
     gl.uniform1f(this.uniforms.u_dotProgress, s.dotProgress);
     gl.uniform1f(this.uniforms.u_dotOpacity, s.dotOpacity);
+    gl.uniform1f(this.uniforms.u_dotProgress2, s.dotProgress2);
+    gl.uniform1f(this.uniforms.u_dotOpacity2, s.dotOpacity2);
     gl.uniform2f(this.uniforms.u_barrelCenter, s.barrelCenterX, s.barrelCenterY);
     gl.uniform1f(this.uniforms.u_apertureRadius, s.apertureRadius);
     gl.uniform1f(this.uniforms.u_barrelOpacity, s.barrelOpacity);
@@ -428,25 +487,29 @@ export class BondRenderer {
       ctx.restore();
     }
 
-    if (s.dotProgress >= 0 && s.dotOpacity > 0.01) {
+    const drawDotPass = (progress: number, opacity: number) => {
+      if (progress < 0 || opacity <= 0.01) return;
       const spanStart = -halfW * 0.7;
       const spanEnd = halfW * 0.5;
       for (let i = 0; i < 5; i++) {
-        const age = s.dotProgress - i * 0.2;
+        const age = progress - i * 0.2;
         if (age >= 0) {
           const xNorm = spanStart + (spanEnd - spanStart) * (i / 4);
           const xPx = w * 0.5 + xNorm * unit;
           const alpha =
             Math.min(1, age / 0.045) *
             (i < 4 ? Math.exp(-Math.max(age - 0.14, 0) * 5.2) : 1) *
-            s.dotOpacity;
+            opacity;
           ctx.fillStyle = `rgba(244,246,250,${alpha})`;
           ctx.beginPath();
           ctx.arc(xPx, h * 0.5, 0.068 * unit, 0, Math.PI * 2);
           ctx.fill();
         }
       }
-    }
+    };
+
+    drawDotPass(s.dotProgress, s.dotOpacity);
+    drawDotPass(s.dotProgress2, s.dotOpacity2);
 
     ctx.restore();
   }

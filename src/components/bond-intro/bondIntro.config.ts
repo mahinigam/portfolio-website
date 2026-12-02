@@ -23,9 +23,9 @@ export interface BondIntroBranding {
 }
 
 export interface BondIntroTiming {
-  /** Global playback speed multiplier (1.0 = ~4.25s total; 1.15 = slightly snappier). */
+  /** Global playback speed multiplier (1.0 = ~14.314s total synced to intro audio). */
   speedMultiplier: number;
-  /** Duration in seconds of the final smooth iris zoom-out (recommended: 1.0–1.35). */
+  /** Duration in seconds of the final smooth iris zoom-out (recommended: 1.5–2.7). */
   zoomDurationSec: number;
 }
 
@@ -37,8 +37,10 @@ export interface BondIntroConfig {
   playOncePerSession: boolean;
   /** Storage key used when playOncePerSession is enabled. */
   sessionStorageKey: string;
-  /** Enable procedural Web Audio cinema SFX (gracefully respects browser autoplay policy). */
+  /** Enable procedural Web Audio cinema SFX and soundtrack (gracefully respects browser autoplay policy). */
   enableAudio: boolean;
+  /** Optional path or URL to an intro music track synced with the timeline. */
+  audioSrc: string | null;
   /** Master volume (0.0 to 1.0). */
   audioVolume: number;
   /** Intensity of 35mm celluloid film grain (0.0 to 0.1). */
@@ -60,11 +62,12 @@ export const DEFAULT_BOND_INTRO_CONFIG: BondIntroConfig = {
   },
   timing: {
     speedMultiplier: 1.0,
-    zoomDurationSec: 1.15,
+    zoomDurationSec: 2.664,
   },
   playOncePerSession: true,
   sessionStorageKey: 'portfolio_bond_intro_seen_v1',
   enableAudio: true,
+  audioSrc: '/audio/bond-intro.mp3',
   audioVolume: 0.72,
   filmGrainIntensity: 0.045,
   showHudControls: true,
