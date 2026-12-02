@@ -147,32 +147,32 @@ test('parseHexToRgb01 parses 3-digit and 6-digit hex colors and rejects invalid 
 
 test('computeMusicFade stays full before the window and dives quadratically inside it', () => {
   // Full volume everywhere before the fade window starts.
-  assert.equal(computeMusicFade(0, 14.34, 2.7), 1)
-  assert.equal(computeMusicFade(11.64, 14.34, 2.7), 1)
+  assert.equal(computeMusicFade(0, 13.0, 2.7), 1)
+  assert.equal(computeMusicFade(10.3, 13.0, 2.7), 1)
 
   // Start of window is seamless, midpoint is already well below half.
-  assert.equal(computeMusicFade(11.64, 14.34, 2.7), 1)
-  const mid = computeMusicFade(11.64 + 1.35, 14.34, 2.7)
+  assert.equal(computeMusicFade(10.3, 13.0, 2.7), 1)
+  const mid = computeMusicFade(10.3 + 1.35, 13.0, 2.7)
   assert.ok(Math.abs(mid - 0.25) < 1e-6)
 
   // Silent at (and past) the end of the track.
-  assert.ok(computeMusicFade(14.34, 14.34, 2.7) < 1e-9)
-  assert.equal(computeMusicFade(20, 14.34, 2.7), 0)
+  assert.ok(computeMusicFade(13.0, 13.0, 2.7) < 1e-9)
+  assert.equal(computeMusicFade(20, 13.0, 2.7), 0)
 
   // Invalid fade window falls back to the default 2.7s window.
-  assert.equal(computeMusicFade(5, 14.34, Number.NaN), 1)
-  assert.ok(computeMusicFade(14.34, 14.34, Number.NaN) < 1e-9)
+  assert.equal(computeMusicFade(5, 13.0, Number.NaN), 1)
+  assert.ok(computeMusicFade(13.0, 13.0, Number.NaN) < 1e-9)
 
   // fadeOutSec = 0 disables the fade entirely.
-  assert.equal(computeMusicFade(14.34, 14.34, 0), 1)
+  assert.equal(computeMusicFade(13.0, 13.0, 0), 1)
 
   // Missing/unknown duration uses the fallback track length.
   assert.equal(computeMusicFade(0, Number.NaN, 2.7), 1)
-  assert.equal(computeMusicFade(13.9, Number.NaN, 2.7) < 0.1, true)
+  assert.equal(computeMusicFade(12.6, Number.NaN, 2.7) < 0.1, true)
 })
 
 test('computeMusicFade crushes the final half-second to near-silence', () => {
-  const end = 14.34
+  const end = 13.0
   const at = (secLeft: number) => computeMusicFade(end - secLeft, end, 2.7)
 
   // Normal fade until the 0.5s tail, then a fast dive toward silence.

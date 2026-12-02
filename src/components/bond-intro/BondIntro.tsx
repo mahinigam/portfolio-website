@@ -285,7 +285,7 @@ export function BondIntro({
     tl.call(() => audio.playTargetLock(), undefined, 'peakBeat');
     tl.to(renderState, { reticleLock: 1, duration: 0.45, ease: 'back.out(2.2)' }, 'peakBeat');
 
-    tl.addLabel('irisZoom', 11.65);
+    tl.addLabel('irisZoom', 11.5);
     tl.call(
       () => {
         audio.playIrisZoom(zoomDur / speed);

@@ -140,7 +140,7 @@ export function computeExitZoomRadius(width: number, height: number): number {
 }
 
 /** Fallback intro audio length (seconds) when the media element duration is unavailable. */
-export const INTRO_AUDIO_FALLBACK_SEC = 14.314;
+export const INTRO_AUDIO_FALLBACK_SEC = 13.0;
 /** Default fade-out window (seconds) applied to the last stretch of the intro music. */
 export const INTRO_AUDIO_FADE_OUT_SEC = 2.7;
 /** Final stretch (seconds) where the music is driven to near-silence. */

@@ -23,7 +23,7 @@ export interface BondIntroBranding {
 }
 
 export interface BondIntroTiming {
-  /** Global playback speed multiplier (1.0 = ~14.314s total synced to intro audio). */
+  /** Global playback speed multiplier (1.0 = ~13.0s total synced to intro audio). */
   speedMultiplier: number;
   /** Duration in seconds of the final smooth iris zoom-out (recommended: 1.5–2.7). */
   zoomDurationSec: number;
@@ -64,7 +64,7 @@ export const DEFAULT_BOND_INTRO_CONFIG: BondIntroConfig = {
   },
   timing: {
     speedMultiplier: 1.0,
-    zoomDurationSec: 2.664,
+    zoomDurationSec: 1.5,
   },
   playOncePerSession: true,
   sessionStorageKey: 'portfolio_bond_intro_seen_v1',
