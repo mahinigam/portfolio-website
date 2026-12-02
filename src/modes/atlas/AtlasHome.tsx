@@ -82,7 +82,10 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
             const reverse = index % 2 === 1
             return (
               <Reveal key={project.id} delay={index * 70}>
-                <article className="grid gap-8 border-t border-line py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-14">
+                <article
+                  data-snap-chunk=""
+                  className="grid gap-8 border-t border-line py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-14"
+                >
                   <div className={`min-w-0 lg:col-span-7 ${reverse ? 'lg:order-2' : ''}`}>
                     <ProjectPlate project={project} />
                   </div>
@@ -171,6 +174,7 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
               <button
                 key={project.id}
                 type="button"
+                data-snap-chunk=""
                 onClick={() => onOpen(project.id)}
                 className="press group grid w-full grid-cols-[72px_1fr_20px] items-center gap-4 border-b border-line py-4 text-left hover:bg-surface md:grid-cols-[140px_1fr_150px_24px] md:gap-6 md:py-5"
               >
@@ -209,7 +213,7 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
           {method.map((note, index) => {
             const project = projectsData.find((item) => item.id === note.projectId)
             return (
-              <li key={note.id} className="bg-bg pt-6 pb-2 md:px-6 md:first:pl-0">
+              <li key={note.id} data-snap-chunk="" className="bg-bg pt-6 pb-2 md:px-6 md:first:pl-0">
                 <Reveal delay={index * 60}>
                   <p className="data-face text-[11px] text-accent">{note.id}</p>
                   <h3 className="mt-3 font-display text-[clamp(1.3rem,1.9vw,1.7rem)] font-semibold tracking-[-0.03em]">

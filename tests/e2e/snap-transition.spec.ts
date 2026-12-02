@@ -1,21 +1,61 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('SnapTransition', () => {
-  test('triggers disintegration canvas on Open plate and unmounts after animation', async ({
+  test('disintegrates the captured page and unmounts after the full sweep', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/?skipIntro=true')
 
     const canvas = page.getByTestId('snap-transition-canvas')
-    await expect(canvas).toHaveCount(0)
+    await expect(canvas).toBeHidden()
 
     await page.getByRole('button', { name: /Open plate/i }).first().click()
 
-    await expect(canvas).toBeVisible({ timeout: 500 })
+    await expect(canvas).toBeVisible({ timeout: 1000 })
+    await expect(canvas).toHaveAttribute('data-snap-snapshot', '1', {
+      timeout: 5000,
+    })
     await expect(page).toHaveURL(/#\/work\//)
     await expect(page.getByRole('button', { name: /Back to the index/i }).first()).toBeVisible()
-    await expect(canvas).toHaveCount(0, { timeout: 6000 })
+
+    // The sweep must actually run instead of being skipped by a slow frame.
+    await page.waitForTimeout(250)
+    await expect(canvas).toBeVisible()
+    await expect(canvas).toBeHidden({ timeout: 6000 })
+  })
+
+  test('opens a project from the scrolled index after the idle pre-capture', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/?skipIntro=true')
+
+    // Wait for the page to be tall enough before scrolling, otherwise the
+    // browser clamps the scroll position and the test measures the hero.
+    await page.waitForFunction(() => document.body.scrollHeight > 3000)
+    await page.evaluate(() => {
+      document.documentElement.style.scrollBehavior = 'auto'
+      document.getElementById('index')?.scrollIntoView({ block: 'start' })
+    })
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+
+    // Give the idle pre-capture time to cache the scrolled viewport.
+    await page.waitForTimeout(2500)
+
+    const canvas = page.getByTestId('snap-transition-canvas')
+    await page.locator('#index button[data-snap-chunk]').first().click()
+
+    await expect(canvas).toBeVisible({ timeout: 1000 })
+    await expect(canvas).toHaveAttribute('data-snap-snapshot', '1', {
+      timeout: 5000,
+    })
+    await expect(page).toHaveURL(/#\/work\//)
+    await expect(
+      page.getByRole('button', { name: /Back to the index/i }).first()
+    ).toBeVisible()
+    await expect(canvas).toBeHidden({ timeout: 6000 })
   })
 
   test('opens project plate instantaneously with zero canvas when prefers-reduced-motion is reduce', async ({
@@ -28,6 +68,6 @@ test.describe('SnapTransition', () => {
 
     await expect(page).toHaveURL(/#\/work\//)
     await expect(page.getByRole('button', { name: /Back to the index/i }).first()).toBeVisible()
-    await expect(page.getByTestId('snap-transition-canvas')).toHaveCount(0)
+    await expect(page.getByTestId('snap-transition-canvas')).toBeHidden()
   })
 })

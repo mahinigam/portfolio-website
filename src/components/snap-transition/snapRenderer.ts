@@ -365,7 +365,10 @@ export class SnapDisintegrationRenderer {
   }
 
   public resize(): { width: number; height: number } {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    // The disintegration is soft and only lives for the transition. Capping
+    // the overlay at 1x keeps the fill cost predictable on Retina displays
+    // without a visible difference in the particles or crackle.
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1);
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
 
@@ -392,6 +395,28 @@ export class SnapDisintegrationRenderer {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     gl.bindTexture(gl.TEXTURE_2D, null);
     return true;
+  }
+
+  /**
+   * Draw one frame of the full sweep path while the overlay is still charging.
+   * Drivers can compile the instanced particle pipeline lazily; paying that
+   * cost here keeps it out of the first visible sweep frame.
+   */
+  public warmUp(grid: ParticleGrid): void {
+    const frame: SnapRenderFrame = {
+      progress: 0.01,
+      elapsedSec: 0,
+      isIgnitionOnly: false,
+      wind: { x: 1, y: 0 },
+      krackleEdgeColor: [0.027, 0.216, 0.212],
+      krackleEdgeIntensity: 0.78,
+      krackleStepFps: 16,
+      fallbackColor: [0.02, 0.03, 0.04],
+      hasSnapshot: false,
+    };
+
+    this.render(frame, grid);
+    if (this.gl) this.gl.flush();
   }
 
   public render(frame: SnapRenderFrame, grid: ParticleGrid): void {

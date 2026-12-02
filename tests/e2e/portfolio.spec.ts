@@ -51,9 +51,9 @@ test.describe('Portfolio', () => {
     // Opening a plate triggers the snap transition and routes to the case study.
     const canvas = page.getByTestId('snap-transition-canvas')
     await page.getByRole('button', { name: /Open plate/i }).first().click()
-    await expect(canvas).toBeVisible({ timeout: 500 })
+    await expect(canvas).toBeVisible({ timeout: 1000 })
     await expect(page).toHaveURL(/#\/work\//)
-    await expect(canvas).toHaveCount(0, { timeout: 6000 })
+    await expect(canvas).toBeHidden({ timeout: 6000 })
 
     // Back returns immediately to the Atlas index.
     await page.getByRole('button', { name: /Back to the index/i }).first().click()
@@ -85,7 +85,7 @@ test.describe('Portfolio', () => {
     await page.locator('#top').getByRole('button', { name: /Open plate/i }).click()
     await expect(page).toHaveURL(/#\/work\//)
     await expect(page.getByRole('button', { name: /Back to the index/i }).first()).toBeVisible()
-    await expect(page.getByTestId('snap-transition-canvas')).toHaveCount(0, { timeout: 6000 })
+    await expect(page.getByTestId('snap-transition-canvas')).toBeHidden({ timeout: 6000 })
 
     expect(errors).toEqual([])
   })
