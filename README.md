@@ -9,7 +9,7 @@ Built with **React 19**, **TypeScript**, **Vite 7**, and **Tailwind CSS v4**. No
 - **One atlas, not a card grid.** Twelve systems are placed across four domains — intelligence, data, interface, and systems — and connected by the tools they actually share.
 - **Every project gets a plate.** Twelve bespoke SVG figures, one per system, drawn from its architecture, metrics, and behaviour. No screenshots standing in for thinking.
 - **Every project gets a page.** The same route, `#/work/:id`, works for all twelve. Three featured systems get the full problem / approach / evidence spread; the rest get the plate, metrics, stack, and links.
-- **The interface is part of the argument.** A film-style opening, a scroll-aware chart, and a full-page disintegration on project open. All of it respects `prefers-reduced-motion`.
+- **The interface is part of the argument.** A film-style opening, an interactive chart, and a full-page disintegration on project open. All of it respects `prefers-reduced-motion`.
 
 ## Features
 
@@ -60,7 +60,7 @@ tests/
 - Tailwind CSS v4 with CSS-first `@theme` tokens
 - GSAP for the opening timeline; everything else is CSS, Canvas 2D, or WebGL2
 - `modern-screenshot` for viewport capture
-- Self-hosted type: Libre Franklin + Source Serif 4 + Monaspace (`public/fonts/`)
+- Self-hosted type: Libre Franklin + Source Serif 4 via `@fontsource`, Monaspace in `public/fonts/`
 - Lucide icons
 - Testing: Node test runner, Playwright, ESLint
 - Deployment: Vercel (Analytics, Speed Insights)
