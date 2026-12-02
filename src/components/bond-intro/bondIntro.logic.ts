@@ -138,3 +138,32 @@ export function computeExitZoomRadius(width: number, height: number): number {
   const halfDiag = Math.hypot(safeW * 0.5, safeH * 0.5) / unit;
   return halfDiag * 1.18;
 }
+
+/** Fallback intro audio length (seconds) when the media element duration is unavailable. */
+export const INTRO_AUDIO_FALLBACK_SEC = 14.314;
+/** Default fade-out window (seconds) applied to the last stretch of the intro music. */
+export const INTRO_AUDIO_FADE_OUT_SEC = 2.7;
+
+/**
+ * Music fade multiplier for a given intro playback time.
+ * Silent (0) at the end of the track, full volume (1) before the fade window,
+ * with a squared curve so the tail drops away faster than a linear ramp.
+ */
+export function computeMusicFade(
+  introSec: number,
+  audioEndSec: number,
+  fadeOutSec: number = INTRO_AUDIO_FADE_OUT_SEC
+): number {
+  const end = Number.isFinite(audioEndSec) && audioEndSec > 0
+    ? audioEndSec
+    : INTRO_AUDIO_FALLBACK_SEC;
+  const fadeCandidate = Number.isFinite(fadeOutSec)
+    ? fadeOutSec
+    : INTRO_AUDIO_FADE_OUT_SEC;
+  const fade = fadeCandidate > 0 ? Math.min(fadeCandidate, end) : 0;
+  if (fade === 0 || introSec <= end - fade) return 1;
+
+  const progress = Math.max(0, Math.min(1, (introSec - (end - fade)) / fade));
+  const remaining = 1 - progress;
+  return remaining * remaining;
+}

@@ -4,7 +4,9 @@ import { RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import type { BondIntroConfig } from './bondIntro.config';
 import type { DeepPartial } from './bondIntro.logic';
 import {
+  INTRO_AUDIO_FALLBACK_SEC,
   computeExitZoomRadius,
+  computeMusicFade,
   evaluateIntroGate,
   mergeBondConfig,
   resolveCssColorToRgb01,
@@ -201,12 +203,10 @@ export function BondIntro({
 
       if (activeTl) {
         const introSec = activeTl.time() / speed;
-        if (introSec >= 12.35) {
-          const fadeProgress = Math.min(1, (introSec - 12.35) / (14.314 - 12.35));
-          audio.setMusicFade(0.5 * (1 + Math.cos(Math.PI * fadeProgress)));
-        } else {
-          audio.setMusicFade(1);
-        }
+        const audioEndSec = audio.getMusicDurationSec() ?? INTRO_AUDIO_FALLBACK_SEC;
+        audio.setMusicFade(
+          computeMusicFade(introSec, audioEndSec, mergedConfig.audioFadeOutSec)
+        );
       }
 
       renderState.time = (now - startTime) * 0.001;

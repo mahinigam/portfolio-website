@@ -48,6 +48,13 @@ export class BondAudioEngine {
     return this.musicEl.currentTime;
   }
 
+  /** Total duration of the intro track in seconds, or null until metadata is loaded. */
+  public getMusicDurationSec(): number | null {
+    if (this.disposed || !this.musicEl) return null;
+    const duration = this.musicEl.duration;
+    return Number.isFinite(duration) && duration > 0 ? duration : null;
+  }
+
   /** Must be called on mount and optionally inside pointer/key handlers to unlock autoplay. */
   public async initAndUnlock(timelineTimeSec = 0): Promise<boolean> {
     if (this.disposed) return false;

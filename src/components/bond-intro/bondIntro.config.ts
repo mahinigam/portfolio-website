@@ -43,6 +43,8 @@ export interface BondIntroConfig {
   audioSrc: string | null;
   /** Master volume (0.0 to 1.0). */
   audioVolume: number;
+  /** Length in seconds of the music fade-out at the very end of the intro (recommended: 2–3). */
+  audioFadeOutSec: number;
   /** Intensity of 35mm celluloid film grain (0.0 to 0.1). */
   filmGrainIntensity: number;
   /** Show subtle bottom-right audio toggle and ESC skip hint. */
@@ -69,6 +71,7 @@ export const DEFAULT_BOND_INTRO_CONFIG: BondIntroConfig = {
   enableAudio: true,
   audioSrc: '/audio/bond-intro.mp3',
   audioVolume: 0.72,
+  audioFadeOutSec: 2.7,
   filmGrainIntensity: 0.045,
   showHudControls: true,
 };
