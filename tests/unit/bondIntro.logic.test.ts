@@ -171,15 +171,15 @@ test('computeMusicFade stays full before the window and dives quadratically insi
   assert.equal(computeMusicFade(13.9, Number.NaN, 2.7) < 0.1, true)
 })
 
-test('computeMusicFade crushes the final 0.5-0.7s to near-silence', () => {
+test('computeMusicFade crushes the final half-second to near-silence', () => {
   const end = 14.34
   const at = (secLeft: number) => computeMusicFade(end - secLeft, end, 2.7)
 
-  // Clearly quiet in the last stretch, dropping fast toward silence.
+  // Normal fade until the 0.5s tail, then a fast dive toward silence.
   assert.ok(at(0.7) < 0.07)
   assert.ok(at(0.6) < 0.05)
-  assert.ok(at(0.5) < 0.02)
-  assert.ok(at(0.3) < 0.002)
+  assert.ok(at(0.5) < 0.04)
+  assert.ok(at(0.3) < 0.004)
   assert.ok(at(0.1) < 1e-4)
   assert.ok(at(0.01) < 1e-6)
 
@@ -189,8 +189,8 @@ test('computeMusicFade crushes the final 0.5-0.7s to near-silence', () => {
   }
 
   // A zero silent tail disables only the extra crush, keeping the base curve.
-  const noTail = computeMusicFade(end - 0.5, end, 2.7, 0)
-  assert.ok(Math.abs(noTail - (0.5 / 2.7) ** 2) < 1e-6)
+  const noTail = computeMusicFade(end - 0.3, end, 2.7, 0)
+  assert.ok(Math.abs(noTail - (0.3 / 2.7) ** 2) < 1e-6)
 
   // A tail longer than the whole window is clamped to the fade window.
   assert.ok(computeMusicFade(end - 0.4, end, 0.8, 5) <= 1)

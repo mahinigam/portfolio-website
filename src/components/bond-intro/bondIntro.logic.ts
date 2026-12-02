@@ -144,13 +144,13 @@ export const INTRO_AUDIO_FALLBACK_SEC = 14.314;
 /** Default fade-out window (seconds) applied to the last stretch of the intro music. */
 export const INTRO_AUDIO_FADE_OUT_SEC = 2.7;
 /** Final stretch (seconds) where the music is driven to near-silence. */
-export const INTRO_AUDIO_SILENT_TAIL_SEC = 0.65;
+export const INTRO_AUDIO_SILENT_TAIL_SEC = 0.5;
 
 /**
  * Music fade multiplier for a given intro playback time.
  * Full volume (1) before the fade window, then a squared curve across the window,
- * with a steeper cubic crush over the final silent tail so the last ~0.6s is
- * effectively inaudible. Returns 0 at and after the end of the track.
+ * with a steeper cubic crush over the final silent tail so the last half-second
+ * is effectively inaudible. Returns 0 at and after the end of the track.
  */
 export function computeMusicFade(
   introSec: number,
