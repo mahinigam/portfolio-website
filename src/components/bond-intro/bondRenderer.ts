@@ -48,7 +48,7 @@ void applyDotPass(
     if (localAge >= 0.0) {
       float xPos = mix(spanStart, spanEnd, fi / 4.0);
       float pop = smoothstep(0.0, 0.045, localAge);
-      float trailFade = (i < 4) ? exp(-max(localAge - 0.14, 0.0) * 5.2) : 1.0;
+      float trailFade = exp(-max(localAge - 0.14, 0.0) * 6.5);
       float dotVis = pop * trailFade * opacity;
 
       if (dotVis > 0.002) {
@@ -122,7 +122,7 @@ void applyDotPass(
     if (localAge >= 0.0) {
       float xPos = mix(spanStart, spanEnd, fi / 4.0);
       float pop = smoothstep(0.0, 0.045, localAge);
-      float trailFade = (i < 4) ? exp(-max(localAge - 0.14, 0.0) * 5.2) : 1.0;
+      float trailFade = exp(-max(localAge - 0.14, 0.0) * 6.5);
       float dotVis = pop * trailFade * opacity;
 
       if (dotVis > 0.002) {
@@ -498,7 +498,7 @@ export class BondRenderer {
           const xPx = w * 0.5 + xNorm * unit;
           const alpha =
             Math.min(1, age / 0.045) *
-            (i < 4 ? Math.exp(-Math.max(age - 0.14, 0) * 5.2) : 1) *
+            Math.exp(-Math.max(age - 0.14, 0) * 6.5) *
             opacity;
           ctx.fillStyle = `rgba(244,246,250,${alpha})`;
           ctx.beginPath();

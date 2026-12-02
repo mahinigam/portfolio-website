@@ -230,7 +230,7 @@ export function BondIntro({
     timelineRef.current = tl;
 
     tl.to(renderState, {
-      dotProgress: 1.0,
+      dotProgress: 1.45,
       duration: 2.4,
       ease: 'power1.inOut',
       onUpdate: () => {
@@ -246,7 +246,7 @@ export function BondIntro({
       renderState,
       { dotProgress2: 0.0 },
       {
-        dotProgress2: 1.0,
+        dotProgress2: 1.45,
         duration: 2.4,
         ease: 'power1.inOut',
         onUpdate: () => {
