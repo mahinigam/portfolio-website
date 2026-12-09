@@ -106,6 +106,9 @@ export class BondAudioEngine {
       }
     }
 
+    // The engine may have been disposed while awaiting the resume above.
+    if (this.disposed || !this.ctx) return false;
+
     if (!this.muted && this.musicEl && this.musicEl.paused) {
       this.syncMusicToTime(timelineTimeSec);
       try {
@@ -115,7 +118,7 @@ export class BondAudioEngine {
       }
     }
 
-    return this.ctx.state === 'running';
+    return this.ctx?.state === 'running';
   }
 
   public syncMusicToTime(timelineTimeSec: number): void {
@@ -295,6 +298,137 @@ export class BondAudioEngine {
       pGain.connect(out);
       ping.start(t);
       ping.stop(t + 0.06);
+    });
+  }
+
+  /** Act 2b: Chromatic spy-guitar ostinato note during the barrel stroll. */
+  public playSpyNote(freq: number): void {
+    if (!this.canPlay()) return;
+    const ctx = this.ctx!;
+    const out = this.sfxGain ?? this.masterGain!;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(340, now + 0.42);
+    filter.Q.value = 3.2;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  }
+
+  /** Act 3b: Snap-turn brass tension stab right before the draw. */
+  public playTurnStab(): void {
+    if (!this.canPlay()) return;
+    const ctx = this.ctx!;
+    const out = this.sfxGain ?? this.masterGain!;
+    const now = ctx.currentTime;
+    const freqs = [164.81, 246.94, 311.13];
+
+    freqs.forEach((freq) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.exponentialRampToValueAtTime(1850, now + 0.48);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.09, now + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.64);
+    });
+  }
+
+  /** Act 4: Craig-era gunshot crack with a metallic barrel tail. */
+  public playGunshot(): void {
+    if (!this.canPlay() || !this.noiseBuffer) return;
+    const ctx = this.ctx!;
+    const out = this.sfxGain ?? this.masterGain!;
+    const now = ctx.currentTime;
+
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = this.noiseBuffer;
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(5200, now);
+    lowpass.frequency.exponentialRampToValueAtTime(280, now + 0.95);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.88, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+
+    noiseSrc.connect(lowpass);
+    lowpass.connect(nGain);
+    nGain.connect(out);
+    noiseSrc.start(now, 0, 1.4);
+
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(145, now);
+    sub.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+    subGain.gain.setValueAtTime(0.75, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+    sub.connect(subGain);
+    subGain.connect(out);
+    sub.start(now);
+    sub.stop(now + 0.45);
+  }
+
+  /** Act 5: Dark E minor-major 9 chord as the code curtain pours. */
+  public playCodeCurtainChord(): void {
+    if (!this.canPlay()) return;
+    const ctx = this.ctx!;
+    const out = this.sfxGain ?? this.masterGain!;
+    const now = ctx.currentTime;
+    const chord = [82.41, 123.47, 196.0, 311.13, 369.99];
+
+    chord.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = idx < 2 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.linearRampToValueAtTime(420, now + 4.4);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(idx < 2 ? 0.11 : 0.065, now + 0.65);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 5.2);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + 5.3);
     });
   }
 
