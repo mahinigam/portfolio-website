@@ -607,18 +607,20 @@ export function SnapTransitionProvider({
 
         const outOfTime = now - startedAt >= maxWallMs;
         const rawT = outOfTime ? 1 : Math.min(1, elapsed / duration);
+        if (rawT >= 1) {
+          // finishCharge clears and hides the canvas immediately, so rendering
+          // a terminal progress=1 frame here is wasted work on slow GPUs.
+          snapMark('snap:sweep-end');
+          finishCharge(charge);
+          return;
+        }
+
         charge.frame.elapsedSec = (now - charge.startedAt) * 0.001;
         charge.frame.isIgnitionOnly = false;
         charge.frame.progress = easeSnapProgress(rawT);
 
         renderer.render(charge.frame, charge.grid);
-
-        if (rawT < 1) {
-          rafRef.current = window.requestAnimationFrame(tick);
-        } else {
-          snapMark('snap:sweep-end');
-          finishCharge(charge);
-        }
+        rafRef.current = window.requestAnimationFrame(tick);
       };
 
       rafRef.current = window.requestAnimationFrame(tick);

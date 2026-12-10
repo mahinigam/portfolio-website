@@ -42,16 +42,17 @@ const GPU_BUDGET: Budget = {
 
 const SOFTWARE_BUDGET: Budget = {
   firstFrame: 16,
-  // The sweep is wall-clock capped at 2.5x its duration, so even a runner that
-  // cannot render the shader in real time finishes in about a second. These
-  // ceilings are that cap plus scheduling slack, not a measurement of the
-  // software renderer's throughput.
+  // `complete` is measured from `snap:press` and includes pre-sweep work
+  // (commit + 2 rAFs), the 2.5x (1000 ms) sweep wall-clock cap, and up to one
+  // slow SwiftShader frame overshoot before `tick` observes `outOfTime`.
+  // Calibrated from CI SwiftShader measurements (1896–1938 ms unthrottled,
+  // 2167–2197 ms at 4x CPU throttle) with CI variance headroom.
   commit: 400,
-  complete: 1600,
+  complete: 2200,
   longBefore: 900,
   longAfter: 300,
   throttledCommit: 800,
-  throttledComplete: 2000,
+  throttledComplete: 2500,
   coldCommit: 400,
 }
 
