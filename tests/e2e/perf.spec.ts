@@ -37,18 +37,22 @@ const GPU_BUDGET: Budget = {
   longAfter: 20,
   throttledCommit: 200,
   throttledComplete: 700,
-  coldCommit: 500,
+  coldCommit: 150,
 }
 
 const SOFTWARE_BUDGET: Budget = {
   firstFrame: 16,
+  // The sweep is wall-clock capped at 2.5x its duration, so even a runner that
+  // cannot render the shader in real time finishes in about a second. These
+  // ceilings are that cap plus scheduling slack, not a measurement of the
+  // software renderer's throughput.
   commit: 400,
-  complete: 2000,
+  complete: 1600,
   longBefore: 900,
   longAfter: 300,
-  throttledCommit: 500,
-  throttledComplete: 2400,
-  coldCommit: 900,
+  throttledCommit: 800,
+  throttledComplete: 2000,
+  coldCommit: 400,
 }
 
 interface SnapRun {
@@ -167,6 +171,27 @@ async function waitForWarmCache(page: Page): Promise<void> {
   )
 }
 
+/**
+ * Wait for the run to settle instead of sleeping a guessed duration. Marks are
+ * cleared on every press, so this observes the current run only. A machine too
+ * slow to finish at all reports a real timeout here rather than a null that
+ * looks like a logic bug.
+ */
+async function waitForSettle(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      performance.getEntriesByName('snap:sweep-end', 'mark').length > 0 ||
+      performance.getEntriesByName('snap:instant', 'mark').length > 0,
+    null,
+    { timeout: 20_000 }
+  )
+}
+
+/** Observe for two seconds past the settle, where a late re-capture would run. */
+async function watchForLateWork(page: Page): Promise<void> {
+  await page.waitForTimeout(2000)
+}
+
 async function openPortfolio(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 })
   await installProbes(page)
@@ -194,7 +219,8 @@ test.describe('SnapTransition performance', () => {
 
     // Settle, then observe for two more seconds: the old implementation fired
     // a full-page re-capture ~600 ms after this point.
-    await page.waitForTimeout(2600)
+    await waitForSettle(page)
+    await watchForLateWork(page)
     const run = await readRun(page)
 
     expect(run.instant, 'warm cache should run the effect').toBe(false)
@@ -230,7 +256,7 @@ test.describe('SnapTransition performance', () => {
     await expect(
       page.getByRole('button', { name: /Back to the index/i }).first()
     ).toBeVisible()
-    await page.waitForTimeout(1200)
+    await waitForSettle(page)
 
     const compilesAfterFirst = await getCompileCount(page)
     expect(compilesAfterFirst).toBeGreaterThan(0)
@@ -247,7 +273,7 @@ test.describe('SnapTransition performance', () => {
 
     await plate.click()
     await expect(page).toHaveURL(/#\/work\//)
-    await page.waitForTimeout(1400)
+    await waitForSettle(page)
 
     const run = await readRun(page)
     expect(run.compiles, 'second transition recompiled shaders').toBe(
@@ -267,7 +293,7 @@ test.describe('SnapTransition performance', () => {
     await page.getByRole('button', { name: /Open plate/i }).first().click()
     await expect(page).toHaveURL(/#\/work\//, { timeout: 5000 })
 
-    await page.waitForTimeout(2800)
+    await waitForSettle(page)
     const run = await readRun(page)
 
     expect(run.firstFrame).not.toBeNull()
@@ -293,11 +319,12 @@ test.describe('SnapTransition performance', () => {
 
     await page.getByRole('button', { name: /Open plate/i }).first().click()
     await expect(page).toHaveURL(/#\/work\//, { timeout: 5000 })
-    await page.waitForTimeout(2600)
+    await waitForSettle(page)
 
     const run = await readRun(page)
     // Either the capture beat the deadline, or we navigated instantly. Both are
     // acceptable; blocking past the budget is not.
+    expect(run.instant, 'a cold click should navigate instantly').toBe(true)
     expect(run.commit).not.toBeNull()
     expect(run.commit!).toBeLessThanOrEqual(budget.coldCommit)
     await expect(page.getByTestId('snap-transition-canvas')).toBeHidden()

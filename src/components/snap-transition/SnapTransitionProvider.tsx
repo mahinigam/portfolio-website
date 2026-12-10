@@ -76,8 +76,6 @@ interface Charge {
 
 type Phase = 'idle' | 'charging' | 'sweeping';
 
-/** How long a stale cache may hold up navigation before we give up on the effect. */
-const STALE_CAPTURE_DEADLINE_MS = 220;
 /** First idle capture after mount, once the intro and first paint settle. */
 const INITIAL_CAPTURE_DELAY_MS = 1200;
 /** Quiet window after a navigation: never rasterise while the user arrives. */
@@ -118,26 +116,6 @@ function nextFrame(): Promise<void> {
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => {
     window.setTimeout(resolve, ms);
-  });
-}
-
-function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T | null> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const timer = window.setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      resolve(null);
-    }, ms);
-
-    const finish = (value: T | null) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      resolve(value);
-    };
-
-    promise.then(finish, () => finish(null));
   });
 }
 
@@ -609,21 +587,26 @@ export function SnapTransitionProvider({
   const startSweep = useCallback(
     (charge: Charge, renderer: SnapDisintegrationRenderer) => {
       const duration = Math.max(240, charge.config.durationMs);
+      // The clamped step below keeps the effect from flickering through on
+      // merely slow frames. This cap is the other side of that trade: a device
+      // that cannot render the shader at a usable rate must not sit on a
+      // multi-second disintegration, because the old page keeps covering the
+      // new one. When the wall clock runs out, jump to the end state.
+      const maxWallMs = duration * 2.5;
+      const startedAt = performance.now();
       let elapsed = 0;
-      let last = performance.now();
+      let last = startedAt;
       snapMark('snap:sweep-start');
 
       const tick = (now: number) => {
         if (runTokenRef.current !== charge.token) return;
 
-        // Clamp the step so a slow frame cannot consume the whole sweep.
-        // The effect always plays through; it may run a little longer under
-        // load, but it never flashes and disappears.
         const delta = Math.min(Math.max(0, now - last), 50);
         last = now;
         elapsed += delta;
 
-        const rawT = Math.min(1, elapsed / duration);
+        const outOfTime = now - startedAt >= maxWallMs;
+        const rawT = outOfTime ? 1 : Math.min(1, elapsed / duration);
         charge.frame.elapsedSec = (now - charge.startedAt) * 0.001;
         charge.frame.isIgnitionOnly = false;
         charge.frame.progress = easeSnapProgress(rawT);
@@ -655,24 +638,18 @@ export function SnapTransitionProvider({
       }
 
       const viewport = readViewportMetrics();
-      let snapshot = isSameViewport(snapshotRef.current, viewport)
+      const snapshot = isSameViewport(snapshotRef.current, viewport)
         ? snapshotRef.current
         : null;
 
       if (!snapshot) {
-        // The idle capture is stale. Give it a hard deadline: a cold click must
-        // never stall the navigation on a blank overlay.
-        snapMark('snap:capture-start');
-        snapshot = await withDeadline(
-          getSnapshot(),
-          STALE_CAPTURE_DEADLINE_MS
-        );
-        if (runTokenRef.current !== token) return;
-        if (!snapshot) {
-          abortToInstant(commitModeChange);
-          return;
-        }
-        snapMark('snap:captured');
+        // No cached frame, so there is nothing to disintegrate. Navigate now.
+        // Starting a capture here would block the main thread and delay the
+        // commit on exactly the slow machines where that hurts most. The effect
+        // is an enhancement, not a gate: pointer intent and idle capture are
+        // what keep this path rare.
+        abortToInstant(commitModeChange);
+        return;
       }
 
       stopIgnition();
@@ -720,7 +697,7 @@ export function SnapTransitionProvider({
 
       startSweep(charge, renderer);
     },
-    [abortToInstant, ensureRenderer, getSnapshot, startSweep, stopIgnition, storeSnapshot]
+    [abortToInstant, ensureRenderer, startSweep, stopIgnition, storeSnapshot]
   );
 
   const triggerSnapTransition = useCallback(
