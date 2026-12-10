@@ -10,6 +10,7 @@ export interface SnapRenderFrame {
   krackleStepFps: number;
   fallbackColor: [number, number, number];
   hasSnapshot: boolean;
+  inkDensity: number;
 }
 
 const SHARED_WAVE_GLSL = `
@@ -82,17 +83,25 @@ uniform float u_krackleEdgeIntensity;
 uniform float u_krackleStepFps;
 uniform vec3 u_fallbackColor;
 uniform float u_hasSnapshot;
+uniform float u_inkDensity;
 
 out vec4 fragColor;
 
 ${SHARED_WAVE_GLSL}
+
+// Snapshots are uploaded unflipped (texImage2D ignores UNPACK_FLIP_Y_WEBGL
+// for ImageBitmap), while gl_FragCoord is bottom-up. Flip the sample here so
+// the orientation is identical for every source type and browser.
+vec2 snapshotUv(vec2 uv) {
+  return vec2(uv.x, 1.0 - uv.y);
+}
 
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
   return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-float krackleLayer(vec2 p, float scale, float stepSeed, float density) {
+float krackleLayer(vec2 p, float scale, float stepSeed, float density, float ink) {
   vec2 sp = p * scale;
   vec2 cell = floor(sp);
   vec2 frac = fract(sp);
@@ -105,14 +114,14 @@ float krackleLayer(vec2 p, float scale, float stepSeed, float density) {
       float h1 = hash21(id + vec2(stepSeed * 3.17, stepSeed * 1.91));
       float h2 = hash21(id * 1.37 + vec2(11.3, stepSeed * 5.41));
 
-      if (h1 < density) {
+      if (h1 < min(density, 1.0)) {
         vec2 offset = vec2(
           hash21(id + vec2(4.2, stepSeed)),
           hash21(id + vec2(stepSeed, 8.7))
         ) * 0.72 + 0.14;
-        float radius = mix(0.16, 0.42, h2 * h2);
+        float radius = mix(0.22, 0.55, h2 * h2) * ink;
         float d = length(neighbor + offset - frac) - radius;
-        minD = smin(minD, d, 0.035);
+        minD = smin(minD, d, 0.035 * ink);
       }
     }
   }
@@ -120,21 +129,28 @@ float krackleLayer(vec2 p, float scale, float stepSeed, float density) {
 }
 
 void main() {
+  float ink = clamp(u_inkDensity, 0.0, 2.0);
+  float inkExtra = clamp(ink - 1.0, 0.0, 1.0);
+
   vec2 uv = gl_FragCoord.xy / u_resolution;
   float aspect = u_resolution.x / max(u_resolution.y, 1.0);
   vec2 p = vec2(uv.x * aspect, uv.y);
 
   if (u_isIgnition > 0.5) {
     float edgeProj = dot(uv - 0.5, u_windDir) + 0.5;
-    float edgeBand = 1.0 - smoothstep(0.0, 0.14, edgeProj);
+    float edgeBand = 1.0 - smoothstep(0.0, 0.14 + 0.05 * inkExtra, edgeProj);
     if (edgeBand < 0.01) discard;
 
     float stepSeed = floor(u_time * u_krackleStepFps);
-    float d1 = krackleLayer(p, 24.0, stepSeed, 0.62 * edgeBand);
-    float d2 = krackleLayer(p, 44.0, stepSeed + 19.0, 0.55 * edgeBand);
-    float sdf = smin(d1, d2, 0.03);
+    float d1 = krackleLayer(p, 24.0, stepSeed, 0.85 * ink * edgeBand, ink);
+    float d2 = krackleLayer(p, 44.0, stepSeed + 19.0, 0.76 * ink * edgeBand, ink);
+    float sdf = smin(d1, d2, 0.045 * ink);
 
-    float blackCore = 1.0 - smoothstep(-0.04, 0.02, sdf);
+    float blackCore = 1.0 - smoothstep(
+      -0.09 - 0.05 * inkExtra,
+      0.04 + 0.03 * inkExtra,
+      sdf
+    );
     float rim = (1.0 - smoothstep(0.0, 0.13, max(sdf, 0.0))) * (1.0 - blackCore * 0.88);
 
     vec3 rimGlow = clamp(u_krackleEdgeColor * (2.6 + 1.4 * u_krackleEdgeIntensity) + vec3(0.01, 0.09, 0.09) * u_krackleEdgeIntensity, 0.0, 1.0);
@@ -148,7 +164,7 @@ void main() {
   float breakT = computeBreakTime(uv, u_windDir, aspect);
   float waveDist = breakT - u_progress;
 
-  vec3 uiCol = (u_hasSnapshot > 0.5) ? texture(u_snapshot, uv).rgb : u_fallbackColor;
+  vec3 uiCol = (u_hasSnapshot > 0.5) ? texture(u_snapshot, snapshotUv(uv)).rgb : u_fallbackColor;
   float intactMask = smoothstep(-0.018, 0.016, waveDist);
 
   float tearEdge = exp(-pow(waveDist / 0.024, 2.0)) * step(-0.02, waveDist);
@@ -160,7 +176,7 @@ void main() {
   );
   uiCol = mix(uiCol, mix(vec3(0.01, 0.02, 0.02), brightTeal, 0.55), tearEdge * 0.65);
 
-  float bandSpread = (waveDist < 0.0) ? 0.075 : 0.042;
+  float bandSpread = ((waveDist < 0.0) ? 0.105 : 0.062) * (1.0 + 0.2 * inkExtra);
   float seamMask = exp(-pow(waveDist / bandSpread, 2.0));
   float lifecycleFade = smoothstep(0.0, 0.06, u_progress) * (1.0 - smoothstep(0.68, 0.88, u_progress));
   seamMask *= lifecycleFade;
@@ -172,19 +188,23 @@ void main() {
     float stepSeed = floor(u_time * u_krackleStepFps);
     vec2 driftP = p - u_windDir * (u_progress * 0.22);
 
-    float density = clamp(seamMask * 0.88, 0.0, 0.84);
-    float dLarge = krackleLayer(driftP, 20.0, stepSeed, density * 0.72);
-    float dMed   = krackleLayer(driftP, 38.0, stepSeed + 13.0, density * 0.82);
-    float dFine  = krackleLayer(driftP, 68.0, stepSeed + 31.0, density * 0.68);
-    float sdf = smin(dLarge, smin(dMed, dFine, 0.03), 0.035);
+    float density = clamp(seamMask * 1.15 * ink, 0.0, 0.95);
+    float dLarge = krackleLayer(driftP, 20.0, stepSeed, density * 0.82, ink);
+    float dMed   = krackleLayer(driftP, 38.0, stepSeed + 13.0, density * 0.90, ink);
+    float dFine  = krackleLayer(driftP, 68.0, stepSeed + 31.0, density * 0.78, ink);
+    float sdf = smin(dLarge, smin(dMed, dFine, 0.03 * ink), 0.035 * ink);
 
-    float blackInk = 1.0 - smoothstep(-0.035, 0.015, sdf);
+    float blackInk = 1.0 - smoothstep(
+      -0.075 - 0.04 * inkExtra,
+      0.03 + 0.02 * inkExtra,
+      sdf
+    );
     float outerHalo = (1.0 - smoothstep(0.0, 0.145, max(sdf, 0.0))) * (1.0 - blackInk);
-    float tightRim  = (1.0 - smoothstep(0.0, 0.055, max(sdf, 0.0))) * (1.0 - blackInk);
+    float tightRim  = (1.0 - smoothstep(0.0, 0.062, max(sdf, 0.0))) * (1.0 - blackInk);
     vec3 rimCol = mix(u_krackleEdgeColor, brightTeal, tightRim);
 
-    float krackleAlpha = clamp(blackInk * 0.96 + outerHalo * (0.58 * u_krackleEdgeIntensity), 0.0, 1.0);
-    krackleAlpha *= smoothstep(0.06, 0.35, seamMask);
+    float krackleAlpha = clamp(blackInk * 0.98 + outerHalo * (0.58 * u_krackleEdgeIntensity), 0.0, 1.0);
+    krackleAlpha *= smoothstep(0.06, 0.30, seamMask);
 
     vec3 krackleCol = mix(rimCol, vec3(0.008, 0.012, 0.013), blackInk);
 
@@ -212,6 +232,7 @@ uniform vec3 u_krackleEdgeColor;
 uniform float u_krackleEdgeIntensity;
 uniform vec3 u_fallbackColor;
 uniform float u_hasSnapshot;
+uniform float u_inkDensity;
 
 out vec2 v_localPos;
 out vec3 v_color;
@@ -230,6 +251,7 @@ const vec2 QUAD[6] = vec2[6](
 );
 
 void main() {
+  float ink = clamp(u_inkDensity, 0.0, 2.0);
   int idx = gl_InstanceID;
   int cols = int(u_gridSize.x);
   int col = idx % cols;
@@ -257,7 +279,10 @@ void main() {
   }
 
   float age = clamp(localTime / lifeDuration, 0.0, 1.0);
-  vec3 sampled = (u_hasSnapshot > 0.5) ? texture(u_snapshot, originUv).rgb : u_fallbackColor;
+  vec3 sampled = (u_hasSnapshot > 0.5) ? texture(u_snapshot, vec2(originUv.x, 1.0 - originUv.y)).rgb : u_fallbackColor;
+
+  float inkCut = clamp(0.74 - 0.12 * (ink - 1.0), 0.5, 0.9);
+  float inkFlag = step(inkCut, h3);
 
   vec2 perp = vec2(-u_windDir.y, u_windDir.x);
   float speed = mix(0.14, 0.44, h1 * h1);
@@ -270,7 +295,9 @@ void main() {
   vec2 displacedUv = originUv + u_windDir * (speed * accel) + perp * (lateralDrift + lift);
 
   float basePx = mix(2.4, 6.2, h2 * h2);
-  float sizePx = basePx * mix(1.0, 0.18, pow(age, 1.15));
+  float sizePx = basePx
+    * mix(1.0, 0.18, pow(age, 1.15))
+    * mix(1.0, 1.55 * ink, inkFlag);
 
   float rot = h1 * 6.283 + age * mix(-5.0, 5.0, h3);
   float c = cos(rot);
@@ -283,8 +310,6 @@ void main() {
 
   gl_Position = vec4(ndcCenter + ndcOffset, 0.0, 1.0);
   v_localPos = corner;
-
-  float inkFlag = step(0.86, h3);
   v_isInkMote = inkFlag;
 
   vec3 brightTeal = clamp(
@@ -352,8 +377,11 @@ export class SnapDisintegrationRenderer {
   private snapshotTex: WebGLTexture | null = null;
   private pass1Uniforms: Record<string, WebGLUniformLocation | null> = {};
   private pass2Uniforms: Record<string, WebGLUniformLocation | null> = {};
-  private fallbackSnapshotCanvas: HTMLCanvasElement | null = null;
+  private fallbackSnapshot: ImageBitmap | HTMLCanvasElement | null = null;
   private dpr = 1;
+  private lastWidth = -1;
+  private lastHeight = -1;
+  private speckOffsets: Array<{ dx: number; rad: number }> = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -361,7 +389,30 @@ export class SnapDisintegrationRenderer {
     if (!this.gl) {
       this.ctx2d = canvas.getContext('2d');
     }
+    this.speckOffsets = Array.from({ length: 28 }, (_, i) => ({
+      dx: (((i * 37) % 40) - 20) * this.dpr,
+      rad: (4 + (i % 7) * 2.2) * this.dpr,
+    }));
     this.resize();
+  }
+
+  /**
+   * Resize only when the viewport actually moved. Reallocating the drawing
+   * buffer is cheap, but doing it on every transition needlessly clears the
+   * canvas mid-charge.
+   */
+  public resizeIfNeeded(): { width: number; height: number } {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1);
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    if (
+      width === this.lastWidth &&
+      height === this.lastHeight &&
+      dpr === this.dpr
+    ) {
+      return { width, height };
+    }
+    return this.resize();
   }
 
   public resize(): { width: number; height: number } {
@@ -372,6 +423,8 @@ export class SnapDisintegrationRenderer {
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
 
+    this.lastWidth = width;
+    this.lastHeight = height;
     this.canvas.width = Math.round(width * this.dpr);
     this.canvas.height = Math.round(height * this.dpr);
     this.canvas.style.width = `${width}px`;
@@ -383,15 +436,16 @@ export class SnapDisintegrationRenderer {
     return { width, height };
   }
 
-  public uploadSnapshot(source: HTMLCanvasElement | null): boolean {
-    this.fallbackSnapshotCanvas = source;
+  public uploadSnapshot(
+    source: ImageBitmap | HTMLCanvasElement | null
+  ): boolean {
+    this.fallbackSnapshot = source;
     if (!this.gl || !this.snapshotTex || !source) {
       return Boolean(source && this.ctx2d);
     }
 
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.snapshotTex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     gl.bindTexture(gl.TEXTURE_2D, null);
     return true;
@@ -413,6 +467,7 @@ export class SnapDisintegrationRenderer {
       krackleStepFps: 16,
       fallbackColor: [0.02, 0.03, 0.04],
       hasSnapshot: false,
+      inkDensity: 1,
     };
 
     this.render(frame, grid);
@@ -424,6 +479,18 @@ export class SnapDisintegrationRenderer {
       this.renderWebGL2(frame, grid);
     } else if (this.ctx2d) {
       this.renderCanvas2DFallback(frame);
+    }
+  }
+
+  /** Blank the overlay without tearing down the GL context. */
+  public clear(): void {
+    if (this.gl) {
+      const gl = this.gl;
+      gl.bindVertexArray(null);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    } else if (this.ctx2d) {
+      this.ctx2d.clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
   }
 
@@ -440,7 +507,7 @@ export class SnapDisintegrationRenderer {
     this.snapshotTex = null;
     this.vao = null;
     this.ctx2d = null;
-    this.fallbackSnapshotCanvas = null;
+    this.fallbackSnapshot = null;
   }
 
   private initWebGL2(): void {
@@ -479,7 +546,7 @@ export class SnapDisintegrationRenderer {
       const p1Names = [
         'u_snapshot', 'u_resolution', 'u_progress', 'u_time', 'u_isIgnition',
         'u_windDir', 'u_krackleEdgeColor', 'u_krackleEdgeIntensity',
-        'u_krackleStepFps', 'u_fallbackColor', 'u_hasSnapshot',
+        'u_krackleStepFps', 'u_fallbackColor', 'u_hasSnapshot', 'u_inkDensity',
       ];
       for (const n of p1Names) {
         this.pass1Uniforms[n] = gl.getUniformLocation(pass1, n);
@@ -487,7 +554,8 @@ export class SnapDisintegrationRenderer {
 
       const p2Names = [
         'u_snapshot', 'u_resolution', 'u_gridSize', 'u_progress', 'u_windDir',
-        'u_krackleEdgeColor', 'u_krackleEdgeIntensity', 'u_fallbackColor', 'u_hasSnapshot',
+        'u_krackleEdgeColor', 'u_krackleEdgeIntensity', 'u_fallbackColor',
+        'u_hasSnapshot', 'u_inkDensity',
       ];
       for (const n of p2Names) {
         this.pass2Uniforms[n] = gl.getUniformLocation(pass2, n);
@@ -557,6 +625,7 @@ export class SnapDisintegrationRenderer {
     gl.uniform1f(this.pass1Uniforms.u_krackleStepFps, f.krackleStepFps);
     gl.uniform3f(this.pass1Uniforms.u_fallbackColor, f.fallbackColor[0], f.fallbackColor[1], f.fallbackColor[2]);
     gl.uniform1f(this.pass1Uniforms.u_hasSnapshot, f.hasSnapshot ? 1.0 : 0.0);
+    gl.uniform1f(this.pass1Uniforms.u_inkDensity, f.inkDensity);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     if (!f.isIgnitionOnly && f.progress > 0.002) {
@@ -572,6 +641,7 @@ export class SnapDisintegrationRenderer {
       gl.uniform1f(this.pass2Uniforms.u_krackleEdgeIntensity, f.krackleEdgeIntensity);
       gl.uniform3f(this.pass2Uniforms.u_fallbackColor, f.fallbackColor[0], f.fallbackColor[1], f.fallbackColor[2]);
       gl.uniform1f(this.pass2Uniforms.u_hasSnapshot, f.hasSnapshot ? 1.0 : 0.0);
+      gl.uniform1f(this.pass2Uniforms.u_inkDensity, f.inkDensity);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, grid.total);
     }
   }
@@ -594,8 +664,8 @@ export class SnapDisintegrationRenderer {
     }
     ctx.clip();
 
-    if (this.fallbackSnapshotCanvas) {
-      ctx.drawImage(this.fallbackSnapshotCanvas, 0, 0, w, h);
+    if (this.fallbackSnapshot) {
+      ctx.drawImage(this.fallbackSnapshot, 0, 0, w, h);
     } else {
       const [r, g, b] = f.fallbackColor.map((v) => Math.round(v * 255));
       ctx.fillStyle = `rgb(${r},${g},${b})`;
@@ -608,12 +678,16 @@ export class SnapDisintegrationRenderer {
     if (fade > 0.02) {
       ctx.save();
       ctx.globalAlpha = fade;
-      for (let i = 0; i < 28; i++) {
-        const y = ((i * 73.1 + Math.floor(f.elapsedSec * 16) * 19) % 100) * 0.01 * h;
-        const dx = (((i * 37) % 40) - 20) * this.dpr;
-        const rad = (4 + (i % 7) * 2.2) * this.dpr;
+      const inkScale = Math.max(0.4, Math.min(2, f.inkDensity));
+      const stepFrame = Math.floor(f.elapsedSec * 16);
+      const speckCount = Math.round(
+        Math.min(this.speckOffsets.length, this.speckOffsets.length * inkScale)
+      );
+      for (let i = 0; i < speckCount; i++) {
+        const y = ((i * 73.1 + stepFrame * 19) % 100) * 0.01 * h;
+        const { dx, rad } = this.speckOffsets[i];
         ctx.beginPath();
-        ctx.arc(edgeX + dx, y, rad, 0, Math.PI * 2);
+        ctx.arc(edgeX + dx, y, rad * Math.min(inkScale, 1.4), 0, Math.PI * 2);
         ctx.fillStyle = '#030506';
         ctx.fill();
         ctx.lineWidth = 1.6 * this.dpr;

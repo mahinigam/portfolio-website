@@ -249,6 +249,18 @@ html.js .reveal.is-shown {
   display: none;
 }
 
+/*
+ * The snap overlay is hidden by default and revealed imperatively from the
+ * press handler, so the first visible frame never waits on a React render.
+ */
+.snap-overlay {
+  display: none;
+}
+
+.snap-overlay[data-snap-active='true'] {
+  display: block;
+}
+
 @media print {
   html.js .reveal {
     opacity: 1;

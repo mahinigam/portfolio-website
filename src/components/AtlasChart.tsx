@@ -125,6 +125,7 @@ export default function AtlasChart({ onOpen }: AtlasChartProps) {
             <button
               key={project.id}
               type="button"
+              data-snap-open=""
               aria-label={`Preview ${project.name}`}
               onMouseEnter={() => preview(project.id)}
               onMouseLeave={() => preview(null)}
@@ -179,6 +180,7 @@ export default function AtlasChart({ onOpen }: AtlasChartProps) {
           </div>
           <button
             type="button"
+            data-snap-open=""
             onClick={() => onOpen(active.id)}
             className="press inline-flex shrink-0 items-center gap-1.5 self-start bg-ink px-4 py-2.5 font-display text-[13px] font-medium text-bg"
           >

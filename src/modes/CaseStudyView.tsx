@@ -144,6 +144,7 @@ export default function CaseStudyView({ project, onBack, onOpen }: CaseStudyView
           <button
             key={direction}
             type="button"
+            data-snap-open=""
             onClick={() => onOpen(item.id)}
             className={`press group bg-bg p-5 text-left hover:bg-surface ${
               direction === 'Next' ? 'sm:text-right' : ''

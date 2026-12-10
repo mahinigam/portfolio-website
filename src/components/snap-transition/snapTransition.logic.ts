@@ -12,13 +12,41 @@ export interface ParticleGrid {
   total: number;
 }
 
+export const MIN_INK_DENSITY = 0.4;
+export const MAX_INK_DENSITY = 2;
+
+export function clampInkDensity(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_SNAP_TRANSITION_CONFIG.inkDensity;
+  return Math.max(MIN_INK_DENSITY, Math.min(MAX_INK_DENSITY, value));
+}
+
 export function mergeSnapConfig(
   overrides?: Partial<SnapTransitionConfig>
 ): SnapTransitionConfig {
-  return {
+  const merged = {
     ...DEFAULT_SNAP_TRANSITION_CONFIG,
     ...overrides,
   };
+  return {
+    ...merged,
+    inkDensity: clampInkDensity(merged.inkDensity),
+  };
+}
+
+/**
+ * Tuning hook: `?ink=1.4` makes the black cloud heavier without editing shader
+ * constants or rebuilding. The value is clamped, and an absent/invalid param
+ * changes nothing.
+ */
+export function readSnapUrlOverrides(
+  search: string
+): Partial<SnapTransitionConfig> {
+  if (!search) return {};
+  const raw = new URLSearchParams(search).get('ink');
+  if (raw === null) return {};
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return {};
+  return { inkDensity: clampInkDensity(value) };
 }
 
 export function parseHexColor01(

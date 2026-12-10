@@ -5,10 +5,20 @@ test.describe('SnapTransition', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/?skipIntro=true')
+    await page.goto('/?skipIntro=true&perf=1')
 
     const canvas = page.getByTestId('snap-transition-canvas')
     await expect(canvas).toBeHidden()
+
+    // Let the idle pre-capture land so the click takes the fast path. Without
+    // it a cold click is allowed to degrade to an instant navigation.
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __snapSnapshotReady?: boolean })
+          .__snapSnapshotReady === true,
+      null,
+      { timeout: 20_000 }
+    )
 
     await page.getByRole('button', { name: /Open plate/i }).first().click()
 
@@ -29,7 +39,7 @@ test.describe('SnapTransition', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/?skipIntro=true')
+    await page.goto('/?skipIntro=true&perf=1')
 
     // Wait for the page to be tall enough before scrolling, otherwise the
     // browser clamps the scroll position and the test measures the hero.
@@ -41,8 +51,19 @@ test.describe('SnapTransition', () => {
     await page.waitForTimeout(300)
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
 
-    // Give the idle pre-capture time to cache the scrolled viewport.
-    await page.waitForTimeout(2500)
+    // Give the idle pre-capture time to cache the scrolled viewport. Wait for
+    // the captured scroll offset itself, so this does not depend on timing.
+    await page.waitForFunction(
+      () => {
+        const w = window as unknown as {
+          __snapSnapshotReady?: boolean;
+          __snapSnapshotScrollY?: number;
+        };
+        return w.__snapSnapshotReady === true && (w.__snapSnapshotScrollY ?? 0) > 500;
+      },
+      null,
+      { timeout: 20_000 }
+    )
 
     const canvas = page.getByTestId('snap-transition-canvas')
     await page.locator('#index button[data-snap-chunk]').first().click()

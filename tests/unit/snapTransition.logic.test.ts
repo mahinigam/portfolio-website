@@ -1,12 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  MAX_INK_DENSITY,
+  MIN_INK_DENSITY,
   computeParticleGrid,
   computeWindVector,
   easeSnapProgress,
+  mergeSnapConfig,
   parseHexColor01,
+  readSnapUrlOverrides,
   shouldRunSnapAnimation,
 } from '../../src/components/snap-transition/snapTransition.logic.ts'
+import { DEFAULT_SNAP_TRANSITION_CONFIG } from '../../src/components/snap-transition/snapTransition.config.ts'
 
 test('parseHexColor01 parses 3-digit and 6-digit hex and falls back on invalid input', () => {
   assert.deepEqual(parseHexColor01('#000000'), [0, 0, 0])
@@ -78,4 +83,31 @@ test('easeSnapProgress clamps to [0, 1] and eases out monotonically', () => {
   assert.ok(quarter > 0.25 && quarter < half)
   assert.ok(half > 0.5 && half < threeQuarters)
   assert.ok(threeQuarters < 1)
+})
+
+test('mergeSnapConfig keeps the authored ink density by default', () => {
+  assert.equal(mergeSnapConfig().inkDensity, DEFAULT_SNAP_TRANSITION_CONFIG.inkDensity)
+})
+
+test('mergeSnapConfig clamps ink density into a usable range', () => {
+  assert.equal(mergeSnapConfig({ inkDensity: 12 }).inkDensity, MAX_INK_DENSITY)
+  assert.equal(mergeSnapConfig({ inkDensity: 0.01 }).inkDensity, MIN_INK_DENSITY)
+  assert.equal(mergeSnapConfig({ inkDensity: Number.NaN }).inkDensity, DEFAULT_SNAP_TRANSITION_CONFIG.inkDensity)
+  assert.equal(mergeSnapConfig({ inkDensity: 1.4 }).inkDensity, 1.4)
+})
+
+test('readSnapUrlOverrides accepts only a positive finite ink value', () => {
+  assert.deepEqual(readSnapUrlOverrides(''), {})
+  assert.deepEqual(readSnapUrlOverrides('?skipIntro=true'), {})
+  assert.deepEqual(readSnapUrlOverrides('?ink=1.5'), { inkDensity: 1.5 })
+  assert.deepEqual(readSnapUrlOverrides('?ink=0'), {})
+  assert.deepEqual(readSnapUrlOverrides('?ink=nope'), {})
+  assert.deepEqual(readSnapUrlOverrides('?ink=99'), { inkDensity: MAX_INK_DENSITY })
+})
+
+test('default transition timing stays inside the interaction budget', () => {
+  const config = mergeSnapConfig()
+  assert.ok(config.minIgnitionMs <= 90)
+  assert.ok(config.durationMs <= 460)
+  assert.ok(config.minIgnitionMs + config.durationMs <= 540)
 })

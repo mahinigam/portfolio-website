@@ -110,6 +110,7 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
                       <ProjectLinks project={project} />
                       <button
                         type="button"
+                        data-snap-open=""
                         onClick={() => onOpen(project.id)}
                         className="press inline-flex items-center gap-1.5 font-display text-[13px] font-medium text-ink hover:text-accent"
                       >
@@ -175,6 +176,7 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
                 key={project.id}
                 type="button"
                 data-snap-chunk=""
+                data-snap-open=""
                 onClick={() => onOpen(project.id)}
                 className="press group grid w-full grid-cols-[72px_1fr_20px] items-center gap-4 border-b border-line py-4 text-left hover:bg-surface md:grid-cols-[140px_1fr_150px_24px] md:gap-6 md:py-5"
               >
@@ -224,6 +226,7 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
                   {project && (
                     <button
                       type="button"
+                      data-snap-open=""
                       onClick={() => onOpen(project.id)}
                       className="press mt-4 inline-flex items-center gap-1.5 font-display text-[13px] font-medium hover:text-accent"
                     >

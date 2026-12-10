@@ -1,4 +1,3 @@
-import { domToCanvas } from 'modern-screenshot';
 import { SNAP_STYLE_PROPERTIES } from './snapStyleProperties';
 
 export interface ViewportCaptureResult {
@@ -199,6 +198,9 @@ export async function captureViewportSnapshot(): Promise<ViewportCaptureResult> 
   const unpin = markStickyHeaders();
 
   try {
+    // Loaded on first use: the rasteriser is only needed after the page is
+    // interactive, so it should not sit in the entry chunk.
+    const { domToCanvas } = await import('modern-screenshot');
     const full = await domToCanvas(document.body, {
       width: vw,
       // The clone is shifted up by the scroll offset so the visible slice

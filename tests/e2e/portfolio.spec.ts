@@ -29,7 +29,7 @@ test.describe('Portfolio', () => {
     const errors = collectErrors(page)
 
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/')
+    await page.goto('/?perf=1')
     await expect(page).toHaveTitle(/Mahi Nigam/)
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'atlas')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('legible')
@@ -49,8 +49,20 @@ test.describe('Portfolio', () => {
     await expect(index.getByText('GitPolis', { exact: true })).toBeVisible()
 
     // Opening a plate triggers the snap transition and routes to the case study.
+    // Filtering above invalidated the pre-captured snapshot, so let the pointer
+    // dwell on the plate and warm it — otherwise a cold click is allowed to
+    // degrade to an instant navigation.
     const canvas = page.getByTestId('snap-transition-canvas')
-    await page.getByRole('button', { name: /Open plate/i }).first().click()
+    const plate = page.getByRole('button', { name: /Open plate/i }).first()
+    await plate.hover()
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __snapSnapshotReady?: boolean })
+          .__snapSnapshotReady === true,
+      null,
+      { timeout: 20_000 }
+    )
+    await plate.click()
     await expect(canvas).toBeVisible({ timeout: 1000 })
     await expect(page).toHaveURL(/#\/work\//)
     await expect(canvas).toBeHidden({ timeout: 6000 })
