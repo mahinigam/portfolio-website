@@ -59,17 +59,40 @@ export function BondIntro({
   });
 
   const [isMuted, setIsMuted] = useState<boolean>(!mergedConfig.enableAudio);
-  const [isFading, setIsFading] = useState(false);
+  const [isRevealing, setIsRevealing] = useState(false);
+  const [isPointerReleased, setIsPointerReleased] = useState(false);
+  const [isSkipping, setIsSkipping] = useState(false);
+  const [isEnteringReplay, setIsEnteringReplay] = useState(false);
   const stageRef = useRef<BondCinemaStageHandle | null>(null);
   const completedRef = useRef(false);
   const revealStartedRef = useRef(false);
+  const skipTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (skipTimerRef.current !== null) {
+        window.clearTimeout(skipTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (replayKey > 0) {
+      if (skipTimerRef.current !== null) {
+        window.clearTimeout(skipTimerRef.current);
+        skipTimerRef.current = null;
+      }
       completedRef.current = false;
       revealStartedRef.current = false;
-      setIsFading(false);
+      setIsRevealing(false);
+      setIsPointerReleased(false);
+      setIsSkipping(false);
+      setIsEnteringReplay(true);
       setIsVisible(true);
+      const raf = window.requestAnimationFrame(() => {
+        setIsEnteringReplay(false);
+      });
+      return () => window.cancelAnimationFrame(raf);
     }
   }, [replayKey]);
 
@@ -84,14 +107,15 @@ export function BondIntro({
   const beginReveal = useCallback(() => {
     if (revealStartedRef.current) return;
     revealStartedRef.current = true;
-    setIsFading(true);
+    setIsRevealing(true);
     onRevealStart?.();
   }, [onRevealStart]);
 
-  const finishIntro = useCallback(() => {
-    if (completedRef.current) return;
-    completedRef.current = true;
+  const handlePointerRelease = useCallback(() => {
+    setIsPointerReleased(true);
+  }, []);
 
+  const markSeenInSession = useCallback(() => {
     if (mergedConfig.playOncePerSession && typeof window !== 'undefined') {
       try {
         window.sessionStorage.setItem(mergedConfig.sessionStorageKey, '1');
@@ -99,20 +123,30 @@ export function BondIntro({
         // Ignore storage quota / private mode errors
       }
     }
+  }, [mergedConfig.playOncePerSession, mergedConfig.sessionStorageKey]);
 
+  const finishIntro = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+
+    markSeenInSession();
     beginReveal();
+    setIsPointerReleased(true);
     setIsVisible(false);
     onComplete?.();
-  }, [
-    beginReveal,
-    mergedConfig.playOncePerSession,
-    mergedConfig.sessionStorageKey,
-    onComplete,
-  ]);
+  }, [beginReveal, markSeenInSession, onComplete]);
 
   const handleSkip = useCallback(() => {
-    finishIntro();
-  }, [finishIntro]);
+    if (completedRef.current || isSkipping) return;
+    markSeenInSession();
+    beginReveal();
+    setIsPointerReleased(true);
+    setIsSkipping(true);
+    skipTimerRef.current = window.setTimeout(() => {
+      skipTimerRef.current = null;
+      finishIntro();
+    }, 220);
+  }, [beginReveal, finishIntro, isSkipping, markSeenInSession]);
 
   useEffect(() => {
     if (!isVisible) return;
@@ -152,23 +186,29 @@ export function BondIntro({
 
   if (!isVisible) return null;
 
+  const overlayOpacity = isSkipping || isEnteringReplay ? 0 : 1;
+  const overlayTransition = isSkipping
+    ? 'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+    : 'opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)';
+
   return (
     <div
       data-testid="bond-intro-overlay"
+      data-reveal-state={isSkipping ? 'skipping' : isRevealing ? 'revealing' : 'playing'}
       role="dialog"
-      aria-modal="true"
+      aria-modal={!isPointerReleased}
       aria-label="Cinematic portfolio introduction"
-      className="fixed inset-0 z-[9999] select-none overflow-hidden bg-black"
+      className="fixed inset-0 z-[9999] select-none overflow-hidden"
       style={{
-        opacity: isFading ? 0 : 1,
-        pointerEvents: isFading ? 'none' : undefined,
-        // Film-style cross-dissolve from the red code curtain into the home page.
-        transition: 'opacity 1400ms linear',
+        opacity: overlayOpacity,
+        pointerEvents: isPointerReleased || isSkipping ? 'none' : undefined,
+        transition: overlayTransition,
       }}
     >
       <div className="absolute inset-0">
         <Suspense fallback={<div className="absolute inset-0 bg-black" />}>
           <BondCinemaStage
+            key={replayKey}
             ref={stageRef}
             muted={isMuted}
             audioSrc={mergedConfig.audioSrc}
@@ -176,23 +216,23 @@ export function BondIntro({
             audioFadeOutSec={mergedConfig.audioFadeOutSec}
             speed={mergedConfig.timing.speedMultiplier}
             onRevealStart={beginReveal}
+            onPointerRelease={handlePointerRelease}
             onComplete={finishIntro}
           />
         </Suspense>
-
-        {/* 2.39:1 cinema letterbox bars */}
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[5.5vh] bg-black"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[5.5vh] bg-black"
-          aria-hidden="true"
-        />
       </div>
 
       {mergedConfig.showHudControls ? (
-        <div className="fixed right-5 bottom-5 z-20 flex items-center gap-2.5 sm:right-8 sm:bottom-8">
+        <div
+          className="fixed right-5 bottom-5 z-20 flex items-center gap-2.5 sm:right-8 sm:bottom-8"
+          style={{
+            opacity: isRevealing || isSkipping ? 0 : 1,
+            transform: isRevealing || isSkipping ? 'translateY(10px)' : 'translateY(0)',
+            pointerEvents: isRevealing || isSkipping ? 'none' : undefined,
+            transition:
+              'opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        >
           {mergedConfig.enableAudio ? (
             <button
               type="button"

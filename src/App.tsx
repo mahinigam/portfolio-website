@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { BondIntro } from './components/bond-intro/BondIntro'
@@ -41,8 +41,53 @@ function Portfolio() {
   const { triggerSnapTransition } = useSnapModeTransition()
   const [animateReveal, setAnimateReveal] = useState(() => shouldPlayIntroOnMount())
   const [heroRevealed, setHeroRevealed] = useState(() => !shouldPlayIntroOnMount())
+  const [revealSettled, setRevealSettled] = useState(() => !shouldPlayIntroOnMount())
   const [introReplayKey, setIntroReplayKey] = useState(0)
-  const handleRevealStart = useCallback(() => setHeroRevealed(true), [])
+  const settleTimerRef = useRef<number | null>(null)
+  const replayResetTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current)
+      if (replayResetTimerRef.current !== null) window.clearTimeout(replayResetTimerRef.current)
+    }
+  }, [])
+
+  const handleRevealStart = useCallback(() => {
+    setHeroRevealed(true)
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current)
+    }
+    settleTimerRef.current = window.setTimeout(() => {
+      settleTimerRef.current = null
+      setRevealSettled(true)
+    }, 1850)
+  }, [])
+
+  const handleReplayIntro = useCallback(() => {
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current)
+      settleTimerRef.current = null
+    }
+    if (replayResetTimerRef.current !== null) {
+      window.clearTimeout(replayResetTimerRef.current)
+    }
+    setIntroReplayKey((k) => k + 1)
+    // Wait until the cinema fade-to-black covers the viewport before silently
+    // priming the hero at the top of the page so the replay iris unveils it fresh.
+    replayResetTimerRef.current = window.setTimeout(() => {
+      replayResetTimerRef.current = null
+      setAnimateReveal(true)
+      setHeroRevealed(false)
+      setRevealSettled(false)
+      if (projectId) {
+        goHome()
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' })
+      }
+    }, 360)
+  }, [goHome, projectId])
+
   const openProjectWithSnap = useCallback(
     (id: string) => {
       triggerSnapTransition(() => openProject(id), { windDirection: 'left-to-right' })
@@ -51,17 +96,23 @@ function Portfolio() {
   )
   const project = projectId ? projectsData.find((item) => item.id === projectId) : undefined
 
-  const revealClassName = animateReveal
-    ? `transition-[transform,opacity] duration-1000 ease-out ${
-        heroRevealed ? 'scale-100 opacity-100' : 'scale-[1.035] opacity-90'
-      }`
-    : undefined
+  // Apply a subtle cinema dolly-settle strictly to <main> during the handoff,
+  // then remove the transform once settled so sticky/fixed geometry stays pure.
+  const mainMotionStyle =
+    animateReveal && !revealSettled
+      ? {
+          transform: heroRevealed ? 'scale(1)' : 'scale(1.028)',
+          transformOrigin: '50% 42vh',
+          transition: 'transform 1650ms cubic-bezier(0.16, 1, 0.3, 1)',
+          willChange: 'transform',
+        }
+      : undefined
 
   return (
     <>
       <BondIntro onRevealStart={handleRevealStart} replayKey={introReplayKey} />
 
-      <div className={revealClassName}>
+      <div>
         <a
           href="#main"
           className="press sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-ink focus:px-4 focus:py-2 focus:font-display focus:text-[13px] focus:text-bg"
@@ -69,9 +120,13 @@ function Portfolio() {
           Skip to content
         </a>
 
-        <Nav onNavigate={goHome} />
+        <Nav
+          onNavigate={goHome}
+          animateEntrance={animateReveal && !revealSettled}
+          revealed={heroRevealed}
+        />
 
-        <main id="main">
+        <main id="main" style={mainMotionStyle}>
           {project ? (
             <CaseStudyView
               project={project}
@@ -79,17 +134,15 @@ function Portfolio() {
               onOpen={openProjectWithSnap}
             />
           ) : (
-            <AtlasHome onOpen={openProjectWithSnap} />
+            <AtlasHome
+              onOpen={openProjectWithSnap}
+              animateEntrance={animateReveal}
+              revealed={heroRevealed}
+            />
           )}
         </main>
 
-        <Footer
-          onReplayIntro={() => {
-            setAnimateReveal(true)
-            setHeroRevealed(false)
-            setIntroReplayKey((k) => k + 1)
-          }}
-        />
+        <Footer onReplayIntro={handleReplayIntro} />
       </div>
     </>
   )

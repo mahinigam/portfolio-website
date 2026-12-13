@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import AtlasChart from '../../components/AtlasChart'
 import CopyEmail from '../../components/CopyEmail'
@@ -13,11 +13,17 @@ import type { DomainId } from '../../types/portfolio'
 
 interface AtlasHomeProps {
   onOpen: (id: string) => void
+  animateEntrance?: boolean
+  revealed?: boolean
 }
 
 type Filter = 'all' | DomainId
 
-export default function AtlasHome({ onOpen }: AtlasHomeProps) {
+export default function AtlasHome({
+  onOpen,
+  animateEntrance = false,
+  revealed = true,
+}: AtlasHomeProps) {
   const [filter, setFilter] = useState<Filter>('all')
   const visible = filter === 'all' ? projectsData : projectsData.filter((project) => project.domain === filter)
 
@@ -25,22 +31,44 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  const heroStage = animateEntrance ? (revealed ? 'revealed' : 'primed') : undefined
+  const cueStyle = (ms: number): CSSProperties | undefined =>
+    animateEntrance ? ({ '--cue-delay': `${ms}ms` } as CSSProperties) : undefined
+
   return (
     <>
-      <section id="top" className="page-shell scroll-mt-20 pb-12 pt-10 md:pb-5 md:pt-14">
+      <section
+        id="top"
+        data-hero-stage={heroStage}
+        className="page-shell scroll-mt-20 pb-12 pt-10 md:pb-5 md:pt-14"
+      >
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="min-w-0 lg:col-span-6">
-            <p className="font-display text-[13px] font-medium text-muted">Mahi Nigam · Systems engineer</p>
-            <h1 className="mt-3 font-display text-[clamp(2.6rem,5vw,4.8rem)] font-semibold leading-[0.94] tracking-[-0.055em]">
+            <p
+              className="hero-cue font-display text-[13px] font-medium text-muted"
+              style={cueStyle(0)}
+            >
+              Mahi Nigam · Systems engineer
+            </p>
+            <h1
+              className="hero-cue mt-3 font-display text-[clamp(2.6rem,5vw,4.8rem)] font-semibold leading-[0.94] tracking-[-0.055em]"
+              style={cueStyle(60)}
+            >
               Systems, made legible.
             </h1>
-            <p className="mt-6 max-w-xl font-text text-[18px] leading-8 text-muted md:text-[20px] md:leading-9">
+            <p
+              className="hero-cue mt-6 max-w-xl font-text text-[18px] leading-8 text-muted md:text-[20px] md:leading-9"
+              style={cueStyle(140)}
+            >
               Software engineer working across machine learning, data infrastructure, and interface.
               I build the maps, graphs, and instruments that show what a complex system is actually
               doing.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div
+              className="hero-cue mt-8 flex flex-wrap items-center gap-3"
+              style={cueStyle(220)}
+            >
               <button
                 type="button"
                 onClick={() => scrollTo('index')}
@@ -57,13 +85,20 @@ export default function AtlasHome({ onOpen }: AtlasHomeProps) {
               </button>
             </div>
 
-            <p className="mt-8 font-display text-[12px] text-muted">
+            <p
+              className="hero-cue mt-8 font-display text-[12px] text-muted"
+              style={cueStyle(280)}
+            >
               Twelve systems · Four domains · Five live
             </p>
           </div>
 
           <div className="min-w-0 lg:col-span-6">
-            <AtlasChart onOpen={onOpen} />
+            <AtlasChart
+              onOpen={onOpen}
+              animateEntrance={animateEntrance}
+              revealed={revealed}
+            />
           </div>
         </div>
       </section>

@@ -10,6 +10,10 @@ import {
   type RifledBarrelController,
 } from './cinema/rifledBarrel3D';
 import {
+  evaluateRevealHandoff,
+  REVEAL_HANDOFF_BEATS,
+} from './cinema/revealHandoff';
+import {
   loadBondSilhouettePack,
   type BondSilhouettePack,
 } from './cinema/spriteSheetExtractor';
@@ -38,6 +42,7 @@ export interface BondCinemaStageProps {
   speed?: number;
   themeId?: CodeThemeId;
   onRevealStart?: () => void;
+  onPointerRelease?: () => void;
   onComplete?: () => void;
   onPhaseChange?: (phase: SequencePhase) => void;
 }
@@ -107,10 +112,10 @@ function fireSfx(
   }
 
   if (
-    previousTime < SEQUENCE_BEATS.DISSOLVE_START &&
-    nextTime >= SEQUENCE_BEATS.DISSOLVE_START
+    previousTime < REVEAL_HANDOFF_BEATS.START &&
+    nextTime >= REVEAL_HANDOFF_BEATS.START
   ) {
-    audio.playIrisZoom(SEQUENCE_BEATS.DISSOLVE_DURATION);
+    audio.playIrisZoom(REVEAL_HANDOFF_BEATS.END - REVEAL_HANDOFF_BEATS.START);
   }
 }
 
@@ -126,6 +131,7 @@ export const BondCinemaStage = forwardRef<
     speed = 1,
     themeId = 'crimson',
     onRevealStart,
+    onPointerRelease,
     onComplete,
     onPhaseChange,
   },
@@ -135,13 +141,17 @@ export const BondCinemaStage = forwardRef<
   const subjectCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const webglMountRef = useRef<HTMLDivElement | null>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const topLetterboxRef = useRef<HTMLDivElement | null>(null);
+  const bottomLetterboxRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<BondAudioEngine | null>(null);
   const currentTimeRef = useRef(0);
   const pausedRef = useRef(false);
+  const lastTimestampRef = useRef(0);
   const requestSingleDrawRef = useRef<(() => void) | null>(null);
 
   const propsRef = useRef({
     onRevealStart,
+    onPointerRelease,
     onComplete,
     onPhaseChange,
     audioFadeOutSec,
@@ -150,6 +160,7 @@ export const BondCinemaStage = forwardRef<
   });
   propsRef.current = {
     onRevealStart,
+    onPointerRelease,
     onComplete,
     onPhaseChange,
     audioFadeOutSec,
@@ -164,11 +175,20 @@ export const BondCinemaStage = forwardRef<
         const clamped = Math.max(0, Math.min(TOTAL_DURATION, seconds));
         pausedRef.current = true;
         currentTimeRef.current = clamped;
+        audioRef.current?.pauseMusic();
         audioRef.current?.syncMusicToTime(clamped);
+        if (clamped >= REVEAL_HANDOFF_BEATS.START) {
+          propsRef.current.onRevealStart?.();
+        }
+        if (evaluateRevealHandoff(clamped).releasePointerEvents) {
+          propsRef.current.onPointerRelease?.();
+        }
         requestSingleDrawRef.current?.();
       },
       play: () => {
         pausedRef.current = false;
+        lastTimestampRef.current = performance.now();
+        audioRef.current?.resumeMusic(currentTimeRef.current);
         requestSingleDrawRef.current?.();
       },
       getTime: () => currentTimeRef.current,
@@ -192,9 +212,11 @@ export const BondCinemaStage = forwardRef<
 
     let disposed = false;
     let frameId = 0;
-    let lastTimestamp = performance.now();
+    lastTimestampRef.current = performance.now();
     let completed = false;
     let revealFired = false;
+    let pointerReleased = false;
+    let underlayCleared = false;
     let lastPhase: SequencePhase | null = null;
     let pack: BondSilhouettePack | null = null;
 
@@ -232,6 +254,7 @@ export const BondCinemaStage = forwardRef<
       overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       barrel3D?.resize(width, height);
+      underlayCleared = false;
     };
 
     syncCanvasSizes();
@@ -261,16 +284,12 @@ export const BondCinemaStage = forwardRef<
         console.error('Silhouette sprite pack extraction error:', error);
       });
 
+    let overlayCleared = false;
+
     const drawCurrentFrame = () => {
       if (disposed) return;
-      // Freeze the frame at the moment the code curtain fully floods the screen,
-      // before the aperture would begin its downward iris drop. The cross-dissolve
-      // to the site takes over from here.
-      const time = Math.min(
-        currentTimeRef.current,
-        SEQUENCE_BEATS.IRIS_DROP_START
-      );
-      const state = evaluateTimeline(time);
+      const handoff = evaluateRevealHandoff(currentTimeRef.current);
+      const state = evaluateTimeline(handoff.geometryTime);
       const theme = CODE_THEMES[propsRef.current.themeId];
 
       if (state.phase !== lastPhase) {
@@ -278,17 +297,63 @@ export const BondCinemaStage = forwardRef<
         propsRef.current.onPhaseChange?.(state.phase);
       }
 
-      renderApertureAndSubject(subjectCtx, width, height, state, pack);
-      barrel3D?.renderFrame(state, theme);
-      renderCinemaOverlay(overlayCtx, width, height, state, theme, vfxState);
+      // Sync 2.39:1 cinema letterbox bars smoothly off-screen as the iris opens
+      const topBar = topLetterboxRef.current;
+      const bottomBar = bottomLetterboxRef.current;
+      if (topBar && bottomBar) {
+        const shiftPct = handoff.letterboxRetract * 105;
+        topBar.style.transform =
+          shiftPct > 0.01 ? `translate3d(0, ${(-shiftPct).toFixed(2)}%, 0)` : '';
+        bottomBar.style.transform =
+          shiftPct > 0.01 ? `translate3d(0, ${shiftPct.toFixed(2)}%, 0)` : '';
+      }
+
+      // Smoothly dolly forward & dissolve the subject + 3D barrel layers while
+      // the living crimson code curtain opens its optical iris onto the home screen.
+      const underlayOp = handoff.underlayOpacity;
+      const dollyTransform =
+        handoff.barrelDollyScale > 1.0005
+          ? `scale(${handoff.barrelDollyScale.toFixed(4)})`
+          : '';
+      subjectCanvas.style.opacity = underlayOp.toFixed(4);
+      subjectCanvas.style.transform = dollyTransform;
+      webglMount.style.opacity = underlayOp.toFixed(4);
+      webglMount.style.transform = dollyTransform;
+
+      if (underlayOp > 0.004) {
+        underlayCleared = false;
+        renderApertureAndSubject(subjectCtx, width, height, state, pack);
+        barrel3D?.renderFrame(state, theme);
+      } else if (!underlayCleared) {
+        underlayCleared = true;
+        subjectCtx.clearRect(0, 0, width, height);
+        barrel3D?.renderFrame({ ...state, barrelOpacity: 0 }, theme);
+      }
+
+      if (handoff.complete || handoff.curtainAlpha <= 0.002) {
+        if (!overlayCleared) {
+          overlayCleared = true;
+          overlayCtx.clearRect(0, 0, width, height);
+        }
+      } else {
+        overlayCleared = false;
+        renderCinemaOverlay(overlayCtx, width, height, state, theme, vfxState, handoff);
+      }
     };
 
     requestSingleDrawRef.current = drawCurrentFrame;
 
     const scheduleNext = () => {
       if (disposed) return;
+      const handoff = evaluateRevealHandoff(currentTimeRef.current);
       if (isSoftwareGl && barrel3D) {
-        frameId = barrel3D.afterDraw(tick);
+        if (handoff.underlayOpacity > 0.004) {
+          frameId = barrel3D.afterDraw(tick);
+        } else {
+          // Gentle ~22fps cadence on CPU-only software renderers keeps the iris
+          // reveal fluid while leaving headroom for DOM transitions & capture.
+          frameId = window.setTimeout(tick, 45);
+        }
       } else {
         frameId = window.requestAnimationFrame(tick);
       }
@@ -297,8 +362,9 @@ export const BondCinemaStage = forwardRef<
     const tick = () => {
       if (disposed) return;
       const now = performance.now();
-      const dt = Math.min(0.1, Math.max(0, (now - lastTimestamp) / 1000));
-      lastTimestamp = now;
+      const maxDt = isSoftwareGl ? 0.35 : 0.1;
+      const dt = Math.min(maxDt, Math.max(0, (now - lastTimestampRef.current) / 1000));
+      lastTimestampRef.current = now;
 
       if (!pausedRef.current) {
         const previous = currentTimeRef.current;
@@ -307,11 +373,16 @@ export const BondCinemaStage = forwardRef<
           previous + dt * propsRef.current.speed
         );
 
-        const musicTime = audio.getMusicTimeSec();
-        if (musicTime !== null) {
-          const drift = musicTime - next;
-          if (Math.abs(drift) > 0.12) {
-            next = Math.max(0, Math.min(TOTAL_DURATION, musicTime));
+        // Sync timeline to the orchestral track during the main sequence, but
+        // keep the optical iris handoff strictly smooth and monotonic so audio
+        // drift or pauses can never skip past the iris reveal.
+        if (previous < REVEAL_HANDOFF_BEATS.START - 0.5) {
+          const musicTime = audio.getMusicTimeSec();
+          if (musicTime !== null) {
+            const drift = musicTime - next;
+            if (Math.abs(drift) > 0.12) {
+              next = Math.max(0, Math.min(TOTAL_DURATION, musicTime));
+            }
           }
         }
 
@@ -320,23 +391,29 @@ export const BondCinemaStage = forwardRef<
 
         const duration = audio.getMusicDurationSec() ?? INTRO_AUDIO_FALLBACK_SEC;
         // The theme starts receding right after the gunshot crack and keeps
-        // fading under the code flow, the cross-dissolve, and the revealed site.
+        // fading under the code flow, the optical iris reveal, and the live site.
         const fadeStart = SEQUENCE_BEATS.GUNSHOT_TIME + 0.12;
         const fadeLen = Math.max(0.4, duration - fadeStart);
         audio.setMusicFade(computeMusicFade(next, duration, fadeLen));
 
-        if (!revealFired && next >= SEQUENCE_BEATS.DISSOLVE_START) {
+        const handoff = evaluateRevealHandoff(next);
+        if (!revealFired && handoff.active) {
           revealFired = true;
           propsRef.current.onRevealStart?.();
+        }
+        if (!pointerReleased && handoff.releasePointerEvents) {
+          pointerReleased = true;
+          propsRef.current.onPointerRelease?.();
         }
 
         if (!completed && next >= TOTAL_DURATION) {
           completed = true;
           propsRef.current.onComplete?.();
         }
+
+        drawCurrentFrame();
       }
 
-      drawCurrentFrame();
       if (!disposed) scheduleNext();
     };
 
@@ -372,22 +449,34 @@ export const BondCinemaStage = forwardRef<
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0 overflow-hidden bg-black select-none"
+      className="absolute inset-0 overflow-hidden select-none"
       data-testid="bond-cinema-stage"
     >
       <canvas
         ref={subjectCanvasRef}
-        className="pointer-events-none absolute inset-0 block h-full w-full"
+        className="pointer-events-none absolute inset-0 block h-full w-full origin-center will-change-[transform,opacity]"
         aria-hidden="true"
       />
       <div
         ref={webglMountRef}
-        className="pointer-events-none absolute inset-0 h-full w-full"
+        className="pointer-events-none absolute inset-0 h-full w-full origin-center will-change-[transform,opacity]"
         aria-hidden="true"
       />
       <canvas
         ref={overlayCanvasRef}
         className="pointer-events-none absolute inset-0 block h-full w-full"
+        aria-hidden="true"
+      />
+
+      {/* 2.39:1 cinema letterbox bars that glide off-screen as the iris opens */}
+      <div
+        ref={topLetterboxRef}
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[5.5vh] bg-black will-change-transform"
+        aria-hidden="true"
+      />
+      <div
+        ref={bottomLetterboxRef}
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[5.5vh] bg-black will-change-transform"
         aria-hidden="true"
       />
     </div>

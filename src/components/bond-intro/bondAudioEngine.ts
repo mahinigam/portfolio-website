@@ -133,6 +133,22 @@ export class BondAudioEngine {
     }
   }
 
+  public pauseMusic(): void {
+    if (this.musicEl && !this.musicEl.paused) {
+      this.musicEl.pause();
+    }
+  }
+
+  public resumeMusic(timelineTimeSec: number): void {
+    if (this.disposed || this.muted || !this.musicEl) return;
+    this.syncMusicToTime(timelineTimeSec);
+    if (this.musicEl.paused && this.ctx?.state === 'running') {
+      void this.musicEl.play().catch(() => {
+        // Ignore autoplay block
+      });
+    }
+  }
+
   public setMusicFade(factor: number): void {
     if (!this.ctx || !this.musicGain) return;
     const clamped = Math.max(0.0001, Math.min(1, factor));

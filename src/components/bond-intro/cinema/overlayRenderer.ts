@@ -6,6 +6,10 @@ import {
   type CodeColumnSpec,
   type DripRivuleSpec,
 } from './fluidCode';
+import {
+  computeMaxCornerDistance,
+  type RevealHandoffState,
+} from './revealHandoff';
 import { SEQUENCE_BEATS } from './timeline';
 import type { CodeTheme, TimelineState } from './types';
 
@@ -26,7 +30,7 @@ export function createOverlayVfxState(): OverlayVfxState {
  * 1. Sweeping Daniel Craig opening white dots
  * 2. Incandescent muzzle flash burst & anamorphic lens flare
  * 3. Viscous flowing binary/code "blood" curtain pouring down over barrel & silhouette
- * 4. Iris collapse rim glow & subtle theatrical cinema vignette
+ * 4. Seamless optical iris reveal punching cleanly into the live portfolio home screen
  */
 export function renderCinemaOverlay(
   ctx: CanvasRenderingContext2D,
@@ -34,9 +38,16 @@ export function renderCinemaOverlay(
   height: number,
   state: TimelineState,
   theme: CodeTheme,
-  vfx: OverlayVfxState
+  vfx: OverlayVfxState,
+  handoff?: RevealHandoffState
 ): void {
   ctx.clearRect(0, 0, width, height);
+
+  if (handoff && (handoff.complete || handoff.curtainAlpha <= 0.002)) {
+    return;
+  }
+
+  const flowTime = handoff ? handoff.codeFlowTime : state.time;
 
   // ---------------------------------------------------------------------------
   // 1. SWEEPING WHITE DOTS (Opening Beat)
@@ -56,7 +67,7 @@ export function renderCinemaOverlay(
   // 3. VISCOUS FLOWING BINARY / CODE LIQUID CURTAIN ("Blood" Replacement)
   // ---------------------------------------------------------------------------
   if (state.codeFlowProgress > 0.001 && state.codeCurtainOpacity > 0.004) {
-    renderViscousCodeCurtain(ctx, width, height, state, theme, vfx);
+    renderViscousCodeCurtain(ctx, width, height, state, theme, vfx, flowTime, handoff);
   }
 
   // ---------------------------------------------------------------------------
@@ -79,19 +90,32 @@ export function renderCinemaOverlay(
   }
 
   // Subtle anamorphic edge vignette framing the widescreen print
-  const vig = ctx.createRadialGradient(
-    width * 0.5,
-    height * 0.5,
-    Math.min(width, height) * 0.34,
-    width * 0.5,
-    height * 0.5,
-    Math.max(width, height) * 0.74
-  );
-  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  vig.addColorStop(0.76, 'rgba(0, 0, 0, 0.14)');
-  vig.addColorStop(1, 'rgba(0, 0, 0, 0.62)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, width, height);
+  const vigAlpha = handoff ? handoff.curtainAlpha : 1;
+  if (vigAlpha > 0.005) {
+    const vig = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      Math.min(width, height) * 0.34,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.74
+    );
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.76, `rgba(0, 0, 0, ${(0.14 * vigAlpha).toFixed(4)})`);
+    vig.addColorStop(1, `rgba(0, 0, 0, ${(0.62 * vigAlpha).toFixed(4)})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. SEAMLESS OPTICAL IRIS PORTAL & WARM EDITORIAL HANDOFF
+  //    Punches a wide-feathered circular aperture straight through the living
+  //    crimson code curtain from the exact gun-barrel center so the live warm
+  //    paper home screen (#ECEBE7) emerges seamlessly from inside the lens.
+  // ---------------------------------------------------------------------------
+  if (handoff && handoff.active) {
+    applyOpticalIrisHandoff(ctx, width, height, state, handoff);
+  }
 }
 
 function renderSweepingDots(
@@ -242,7 +266,9 @@ function renderViscousCodeCurtain(
   height: number,
   state: TimelineState,
   theme: CodeTheme,
-  vfx: OverlayVfxState
+  vfx: OverlayVfxState,
+  flowTime: number,
+  handoff?: RevealHandoffState
 ): void {
   const sampleCount = 128;
   const waveY = new Float32Array(sampleCount + 1);
@@ -250,7 +276,7 @@ function renderViscousCodeCurtain(
 
   for (let i = 0; i <= sampleCount; i++) {
     const xNorm = i / sampleCount;
-    const yNorm = computeWaveFrontY(xNorm, state.codeFlowProgress, state.time, vfx.rivulets);
+    const yNorm = computeWaveFrontY(xNorm, state.codeFlowProgress, flowTime, vfx.rivulets);
     const py = yNorm * height;
     waveY[i] = py;
     if (py > maxWavePx) maxWavePx = py;
@@ -276,6 +302,21 @@ function renderViscousCodeCurtain(
   ctx.save();
   ctx.clip();
 
+  // A0. As the opaque 3D barrel & subject underlay dissolves during the reveal
+  //     handoff, back the semi-translucent crimson glaze with an opaque oxblood
+  //     layer inside the clipped curtain so the bright Home screen never ghosts
+  //     prematurely outside the expanding optical iris.
+  if (handoff && handoff.active) {
+    const backingAlpha = Math.max(
+      0,
+      Math.min(1, 1 - Math.pow(handoff.underlayOpacity, 1.8))
+    );
+    if (backingAlpha > 0.004) {
+      ctx.fillStyle = `rgba(34, 3, 8, ${backingAlpha.toFixed(4)})`;
+      ctx.fillRect(0, 0, width, Math.min(height + 20, maxWavePx + 20));
+    }
+  }
+
   // A. Deep translucent liquid glaze (tinted crimson/emerald/steel like thick backlit Bond blood)
   const glazeGrad = ctx.createLinearGradient(0, 0, 0, Math.max(height * 0.25, maxWavePx));
   glazeGrad.addColorStop(0, theme.glazeTop);
@@ -284,8 +325,17 @@ function renderViscousCodeCurtain(
   ctx.fillStyle = glazeGrad;
   ctx.fillRect(0, 0, width, Math.min(height + 20, maxWavePx + 20));
 
+  // A2. Subtle chromatic alchemy during reveal: warm deep Bond crimson toward
+  //     the portfolio's vermilion-terracotta accent (#C93D1F) so the retreating
+  //     curtain harmonizes natively with the Atlas editorial palette.
+  if (handoff && handoff.chromaticWarmth > 0.005) {
+    ctx.fillStyle = `rgba(201, 61, 31, ${(handoff.chromaticWarmth * 0.26).toFixed(4)})`;
+    ctx.fillRect(0, 0, width, Math.min(height + 20, maxWavePx + 20));
+  }
+
   // B. Preserve haunting visibility of the glowing white aperture & silhouette through the liquid!
-  if (state.apertureRadiusH > 0.005 && state.irisScale > 0.02) {
+  const bleedFade = handoff && handoff.active ? Math.max(0, 1 - handoff.progress * 3.8) : 1;
+  if (state.apertureRadiusH > 0.005 && state.irisScale > 0.02 && bleedFade > 0.01) {
     const cx = (state.apertureX + state.shakeX) * width;
     const cy = (state.apertureY + state.shakeY) * height;
     const r = state.apertureRadiusH * height;
@@ -293,13 +343,13 @@ function renderViscousCodeCurtain(
     // Gentle luminous bleed where the bright cyclorama shines from behind the pouring code liquid
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const bleedGrad = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r * 1.05);
-    bleedGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
-    bleedGrad.addColorStop(0.75, 'rgba(255, 255, 255, 0.11)');
+    const bleedGrad = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r * 1.15);
+    bleedGrad.addColorStop(0, `rgba(255, 250, 244, ${(0.22 * bleedFade).toFixed(4)})`);
+    bleedGrad.addColorStop(0.75, `rgba(248, 240, 232, ${(0.11 * bleedFade).toFixed(4)})`);
     bleedGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = bleedGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.05, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * 1.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -322,7 +372,7 @@ function renderViscousCodeCurtain(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const flowAge = Math.max(0, state.time - SEQUENCE_BEATS.CODE_FLOW_START);
+  const flowAge = Math.max(0, flowTime - SEQUENCE_BEATS.CODE_FLOW_START);
 
   for (let layer = 0; layer <= 2; layer++) {
     const layerScale = layer === 0 ? 0.78 : layer === 1 ? 1.0 : 1.15;
@@ -364,7 +414,7 @@ function renderViscousCodeCurtain(
           ctx.globalAlpha = state.codeCurtainOpacity * (layer === 2 ? 0.98 : 0.85);
         } else {
           // Subtle viscous wave shimmer inside the liquid curtain
-          const shimmer = 0.72 + 0.28 * Math.sin(streamIndex * 0.45 + state.time * 2.1 + col.tokenSeed);
+          const shimmer = 0.72 + 0.28 * Math.sin(streamIndex * 0.45 + flowTime * 2.1 + col.tokenSeed);
           ctx.fillStyle = layer === 0 ? theme.glyphSecondary : theme.glyphPrimary;
           ctx.globalAlpha =
             state.codeCurtainOpacity *
@@ -399,4 +449,67 @@ function renderViscousCodeCurtain(
   }
 
   ctx.restore();
+}
+
+/**
+ * Carves an organic, wide-feathered optical iris out of the crimson code curtain
+ * centered on the exact gun-barrel aperture, rimmed with a soft warm-paper to
+ * vermilion atmospheric halo, and gently dissolves the receding outer curtain.
+ */
+function applyOpticalIrisHandoff(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  state: TimelineState,
+  handoff: RevealHandoffState
+): void {
+  const cx = (state.apertureX + state.shakeX) * width;
+  const cy = (state.apertureY + state.shakeY) * height;
+  const maxDist = computeMaxCornerDistance(width, height, cx, cy);
+  const outerR = handoff.irisClearFraction * maxDist;
+  const feather = Math.max(Math.min(width, height) * 0.18, handoff.irisFeatherFraction * maxDist);
+  const innerR = Math.max(0, outerR - feather);
+
+  // 1. Punch the silky feathered optical iris straight through the crimson code curtain
+  if (outerR > 1) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    const maskGrad = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
+    maskGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    maskGrad.addColorStop(0.42, 'rgba(0, 0, 0, 0.86)');
+    maskGrad.addColorStop(0.74, 'rgba(0, 0, 0, 0.36)');
+    maskGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = maskGrad;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  // 2. Soft warm editorial paper (#ECEBE7) -> vermilion (#C93D1F) anamorphic rim halo
+  //    riding strictly along the retreating meniscus edge so the revealed center
+  //    stays razor-sharp from the instant the portal opens.
+  if (handoff.rimHaloIntensity > 0.004 && outerR > 4) {
+    const haloInner = innerR + feather * 0.06;
+    const haloOuter = outerR + feather * 0.2;
+    const intensity = handoff.rimHaloIntensity;
+
+    ctx.save();
+    const rimGrad = ctx.createRadialGradient(cx, cy, haloInner, cx, cy, haloOuter);
+    rimGrad.addColorStop(0, 'rgba(236, 235, 231, 0)');
+    rimGrad.addColorStop(0.32, `rgba(236, 235, 231, ${(intensity * 0.22).toFixed(4)})`);
+    rimGrad.addColorStop(0.58, `rgba(201, 61, 31, ${(intensity * 0.18).toFixed(4)})`);
+    rimGrad.addColorStop(0.84, `rgba(140, 22, 24, ${(intensity * 0.08).toFixed(4)})`);
+    rimGrad.addColorStop(1, 'rgba(140, 22, 24, 0)');
+    ctx.fillStyle = rimGrad;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  // 3. Smoothly evaporate any remaining outer curtain & vignette to exact 0 alpha
+  if (handoff.curtainAlpha < 0.999) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = `rgba(0, 0, 0, ${Math.max(0, handoff.curtainAlpha).toFixed(4)})`;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
 }

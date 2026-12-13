@@ -9,9 +9,15 @@ import { domainCounts, domains, projectsData } from '../data/projectsData'
 
 interface AtlasChartProps {
   onOpen: (id: string) => void
+  animateEntrance?: boolean
+  revealed?: boolean
 }
 
-export default function AtlasChart({ onOpen }: AtlasChartProps) {
+export default function AtlasChart({
+  onOpen,
+  animateEntrance = false,
+  revealed = true,
+}: AtlasChartProps) {
   const defaultProject = projectsData.find((project) => project.featured) ?? projectsData[0]
   const [hovered, setHovered] = useState<string | null>(null)
   const activeId = hovered ?? defaultProject.id
@@ -20,6 +26,9 @@ export default function AtlasChart({ onOpen }: AtlasChartProps) {
   const edges = useMemo(buildEdges, [])
 
   const preview = (id: string | null) => setHovered(id)
+  const holdUntilReveal = animateEntrance && !revealed
+  const edgeBaseDelay = animateEntrance ? 360 : 0
+  const nodeBaseDelay = animateEntrance ? 420 : 0
 
   return (
     <div>
@@ -30,7 +39,7 @@ export default function AtlasChart({ onOpen }: AtlasChartProps) {
           aria-label="A chart of twelve systems grouped into four domains, connected by shared tools."
           className="h-auto w-full"
         >
-          {edges.map((edge) => {
+          {edges.map((edge, edgeIndex) => {
             const isActive = edge.a === activeId || edge.b === activeId
             return (
               <path
@@ -38,18 +47,33 @@ export default function AtlasChart({ onOpen }: AtlasChartProps) {
                 d={edge.path}
                 fill="none"
                 stroke={isActive ? 'var(--accent)' : 'var(--ink)'}
-                strokeOpacity={isActive ? 0.8 : 0.14}
+                strokeOpacity={holdUntilReveal ? 0 : isActive ? 0.8 : 0.14}
                 strokeWidth={isActive ? 1.4 : 1}
-                className="edge-draw"
-                style={{ '--edge-length': `${edge.length}` } as CSSProperties}
+                className={holdUntilReveal ? undefined : 'edge-draw'}
+                style={
+                  holdUntilReveal
+                    ? undefined
+                    : ({
+                        '--edge-length': `${edge.length}`,
+                        animationDelay: `${edgeBaseDelay + edgeIndex * 16}ms`,
+                      } as CSSProperties)
+                }
               />
             )
           })}
 
-          {domainCounts.map((domain) => {
+          {domainCounts.map((domain, domainIndex) => {
             const position = CLUSTER_LABELS[domain.id]
             return (
-              <g key={domain.id}>
+              <g
+                key={domain.id}
+                className={holdUntilReveal ? 'opacity-0' : 'node-in'}
+                style={
+                  holdUntilReveal
+                    ? undefined
+                    : { animationDelay: `${nodeBaseDelay + domainIndex * 65}ms` }
+                }
+              >
                 <text
                   x={position.x}
                   y={position.y}
@@ -81,8 +105,12 @@ export default function AtlasChart({ onOpen }: AtlasChartProps) {
             return (
               <g
                 key={project.id}
-                className="node-in"
-                style={{ animationDelay: `${index * 45}ms` }}
+                className={holdUntilReveal ? 'opacity-0' : 'node-in'}
+                style={
+                  holdUntilReveal
+                    ? undefined
+                    : { animationDelay: `${nodeBaseDelay + index * 45}ms` }
+                }
               >
                 <circle
                   cx={position.x}
@@ -167,7 +195,10 @@ export default function AtlasChart({ onOpen }: AtlasChartProps) {
         })}
       </div>
 
-      <div className="mt-6 border-t border-line pt-5">
+      <div
+        className="hero-cue mt-6 border-t border-line pt-5"
+        style={animateEntrance ? ({ '--cue-delay': '680ms' } as CSSProperties) : undefined}
+      >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="font-display text-[12px] text-muted">

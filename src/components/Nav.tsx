@@ -10,9 +10,11 @@ const LINKS: readonly { id: string; label: string }[] = [
 
 interface NavProps {
   onNavigate: (sectionId: string) => void
+  animateEntrance?: boolean
+  revealed?: boolean
 }
 
-export default function Nav({ onNavigate }: NavProps) {
+export default function Nav({ onNavigate, animateEntrance = false, revealed = true }: NavProps) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -29,8 +31,15 @@ export default function Nav({ onNavigate }: NavProps) {
     onNavigate(id)
   }
 
+  const navStage = animateEntrance ? (revealed ? 'revealed' : 'primed') : undefined
+
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-bg/92 backdrop-blur-sm">
+    <header
+      data-nav-stage={navStage}
+      className={`sticky top-0 z-50 border-b border-line bg-bg/92 backdrop-blur-sm ${
+        animateEntrance ? 'nav-cue' : ''
+      }`.trim()}
+    >
       <nav aria-label="Primary" className="page-shell flex h-14 items-center justify-between gap-6">
         <button
           type="button"
