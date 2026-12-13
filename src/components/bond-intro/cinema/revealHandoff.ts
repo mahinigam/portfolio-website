@@ -6,7 +6,7 @@ import {
   lerp,
   SEQUENCE_BEATS,
   smoothstep,
-} from './timeline';
+} from './timeline.ts';
 
 /**
  * Start and end times (seconds) for the seamless cinematic handoff from the

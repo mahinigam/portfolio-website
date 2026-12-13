@@ -48,7 +48,7 @@ export function mergeBondConfig(
 export function shouldSkipFromQuery(searchQuery: string): boolean {
   if (!searchQuery) return false;
   const params = new URLSearchParams(searchQuery);
-  const val = params.get('skipIntro') ?? params.get('noIntro') ?? params.get('autostart');
+  const val = params.get('skipIntro') ?? params.get('noIntro');
   return val === '1' || val === 'true' || val === '';
 }
 
