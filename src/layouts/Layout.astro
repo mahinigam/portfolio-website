@@ -1,0 +1,230 @@
+---
+import '../index.css'
+
+interface Props {
+  title?: string
+  description?: string
+  ogTitle?: string
+  ogDescription?: string
+  path?: string
+  pageType?: 'website' | 'article'
+  intro?: boolean
+}
+
+const {
+  title = 'Mahi Nigam — Systems, made legible',
+  description = 'Mahi Nigam is a software engineer working across machine learning, data infrastructure, and interface. Twelve systems, drawn from their data and read as an atlas.',
+  ogTitle = title,
+  ogDescription = description,
+  path = '/',
+  pageType = 'website',
+  intro = false,
+} = Astro.props
+
+const site = 'https://portfolio-website-gray-iota-78.vercel.app'
+const canonical = `${site}${path === '/' ? '/' : path}`
+const ogImage = `${site}/og-image.jpg?v=3.3.0`
+---
+
+<!doctype html>
+<html lang="en" data-mode="atlas">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ECEBE7" />
+
+    <script is:inline>
+      // Legacy hash URLs (#/work/<id>) redirect to real static paths.
+      ;(function () {
+        var hash = window.location.hash
+        if (hash.indexOf('#/work/') === 0) {
+          var id = decodeURIComponent(hash.slice(7))
+          if (id) window.location.replace('/work/' + encodeURIComponent(id) + window.location.search)
+        }
+        var root = document.documentElement
+        root.classList.add('js')
+        root.dataset.mode = 'atlas'
+        root.style.colorScheme = 'light'
+      })()
+    </script>
+
+    <title>{title}</title>
+    <meta name="title" content={title} />
+    <meta name="description" content={description} />
+    <meta
+      name="keywords"
+      content="Mahi Nigam, Software Engineer, Data Engineer, Machine Learning Engineer, Systems Design, Data Systems, React, Python, Portfolio"
+    />
+    <meta name="author" content="Mahi Nigam" />
+    <link rel="canonical" href={canonical} />
+
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+
+    <!-- Inline opt-in so the browser sees it the instant the document parses. -->
+    <style is:inline>@view-transition { navigation: auto; }</style>
+
+    <link rel="preload" href="/fonts/libre-franklin-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/source-serif-4-400.woff2" as="font" type="font/woff2" crossorigin />
+
+    <meta property="og:type" content={pageType} />
+    <meta property="og:site_name" content="Mahi Nigam" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Mahi Nigam — Systems, made legible. The Codebase Cartographer repository graph."
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={canonical} />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta
+      name="twitter:image:alt"
+      content="Mahi Nigam — Systems, made legible. The Codebase Cartographer repository graph."
+    />
+
+    <script type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org/',
+      '@type': 'Person',
+      name: 'Mahi Nigam',
+      url: `${site}/`,
+      image: ogImage,
+      jobTitle: ['Software Engineer', 'Data Engineer', 'Machine Learning Engineer'],
+      knowsAbout: [
+        'Software Engineering',
+        'Data Engineering',
+        'Machine Learning',
+        'Distributed Systems',
+        'Systems Architecture',
+        'Python',
+        'TypeScript',
+        'React',
+        'Next.js',
+        'FastAPI',
+        'Rust',
+        'Three.js',
+      ],
+      sameAs: ['https://github.com/mahinigam', 'https://linkedin.com/in/mahinigam'],
+    })} />
+
+    <!-- Chromium: make static page navigation effectively instant. -->
+    <script type="speculationrules" is:inline>
+      {
+        "prefetch": [
+          {
+            "where": { "href_matches": "/work/*" },
+            "eagerness": "moderate"
+          }
+        ],
+        "prerender": [
+          {
+            "where": { "href_matches": "/work/*" },
+            "eagerness": "conservative"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a href="#main" class="skip-link press">Skip to content</a>
+    <slot />
+
+    {intro && (
+      <script>
+        import '../scripts/introBoot'
+      </script>
+    )}
+
+    <script>
+
+      // Reveal-on-scroll: one observer per page, transform + opacity only.
+      const reveals = Array.from(document.querySelectorAll<HTMLElement>('.reveal'))
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (reduce || !('IntersectionObserver' in window)) {
+        reveals.forEach((el) => el.classList.add('is-shown'))
+      } else {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-shown')
+                io.unobserve(entry.target)
+              }
+            }
+          },
+          { threshold: 0.08, rootMargin: '0px 0px -4% 0px' },
+        )
+        reveals.forEach((el) => io.observe(el))
+      }
+
+      // Shared-element native view transitions: tag the source plate + title
+      // right before the browser takes its outgoing snapshot.
+      let tagged: HTMLElement[] = []
+      document.addEventListener(
+        'click',
+        (event) => {
+          const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="/work/"]') : null
+          if (!link) return
+          const id = link.getAttribute('href')?.split('/').filter(Boolean).pop()
+          if (!id) return
+          for (const el of tagged) el.style.removeProperty('view-transition-name')
+          tagged = []
+          // Prefer the elements inside the link that was actually pressed: the
+          // same project can appear in both the featured rows and the index.
+          // Only look inside the pressed link or its own rendered section.
+          // Naming an element that sits in a skipped content-visibility
+          // subtree aborts the browser's view transition.
+          const scope = link.closest('section') ?? link.parentElement ?? document
+          const plate =
+            link.querySelector<HTMLElement>(`[data-vt-id="${id}"][data-vt-kind="plate"]`) ??
+            scope.querySelector<HTMLElement>(`[data-vt-id="${id}"][data-vt-kind="plate"]`)
+          if (plate) {
+            plate.style.viewTransitionName = `plate-${id}`
+            tagged.push(plate)
+          }
+          const title =
+            link.querySelector<HTMLElement>(`[data-vt-title-id="${id}"]`) ??
+            link.closest('article')?.querySelector<HTMLElement>(`[data-vt-title-id="${id}"]`) ??
+            null
+          if (title) {
+            title.style.viewTransitionName = `title-${id}`
+            tagged.push(title)
+          }
+        },
+        { capture: true },
+      )
+    </script>
+
+    <script>
+      // Analytics stay off the critical path and never load on local builds.
+      const host = window.location.hostname
+      if (host !== 'localhost' && host !== '127.0.0.1') {
+        const load = async () => {
+          try {
+            const [analytics, speed] = await Promise.all([
+              import('@vercel/analytics'),
+              import('@vercel/speed-insights'),
+            ])
+            analytics.inject()
+            speed.injectSpeedInsights()
+          } catch {
+            // Analytics are optional.
+          }
+        }
+        const idle = window.requestIdleCallback as
+          | ((cb: () => void, opts?: { timeout: number }) => number)
+          | undefined
+        if (typeof idle === 'function') idle(load, { timeout: 4500 })
+        else window.setTimeout(load, 3000)
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,264 @@
+---
+import { CLUSTER_LABELS, POSITIONS, buildEdges } from '../../data/chartLayout'
+import { domainCounts, domains, projectsData } from '../../data/projectsData'
+
+const defaultProject = projectsData.find((project) => project.featured) ?? projectsData[0]
+const edges = buildEdges()
+const defaultDomain = domains.find((domain) => domain.id === defaultProject.domain)
+
+const hotspotData = projectsData.map((project) => ({
+  id: project.id,
+  href: `/work/${project.id}`,
+  name: project.name,
+  shortName: project.shortName ?? project.name,
+  claim: project.claim,
+  type: project.type,
+  domain: domains.find((domain) => domain.id === project.domain)?.label ?? '',
+}))
+---
+
+<div class="atlas-chart" data-chart>
+  <div class="relative hidden md:block">
+    <svg
+      viewBox="0 0 760 620"
+      role="img"
+      aria-label="A chart of twelve systems grouped into four domains, connected by shared tools."
+      class="h-auto w-full"
+    >
+      {edges.map((edge, edgeIndex) => {
+        const isActive =
+          edge.a === defaultProject.id || edge.b === defaultProject.id
+        return (
+          <path
+            d={edge.path}
+            fill="none"
+            data-edge-a={edge.a}
+            data-edge-b={edge.b}
+            class:list={['chart-edge', { 'is-active': isActive }]}
+            style={`--edge-len:${edge.length};--edge-delay:${edgeIndex * 16}ms`}
+          />
+        )
+      })}
+
+      {domainCounts.map((domain, domainIndex) => {
+        const position = CLUSTER_LABELS[domain.id]
+        return (
+          <g
+            class="chart-cluster"
+            style={`--cluster-delay:${360 + domainIndex * 65}ms`}
+          >
+            <text
+              x={position.x}
+              y={position.y}
+              fill="var(--muted)"
+              font-family="var(--font-display-stack)"
+              font-size="12"
+              font-weight="600"
+              letter-spacing="0.02em"
+            >
+              {domain.label}
+            </text>
+            <text
+              x={position.x}
+              y={position.y + 17}
+              fill="var(--muted)"
+              font-family="var(--font-display-stack)"
+              font-size="11"
+            >
+              {domain.count} systems
+            </text>
+          </g>
+        )
+      })}
+
+      {projectsData.map((project, index) => {
+        const position = POSITIONS[project.id]
+        const isActive = project.id === defaultProject.id
+        const label = project.shortName ?? project.name
+        return (
+          <g
+            data-node={project.id}
+            class:list={['chart-node', { 'is-active': isActive }]}
+            style={`--node-delay:${420 + index * 45}ms`}
+          >
+            <circle
+              cx={position.x}
+              cy={position.y}
+              r="15"
+              fill="none"
+              stroke="var(--accent)"
+              stroke-opacity="0.32"
+              class="chart-node-ring"
+            />
+            <circle
+              cx={position.x}
+              cy={position.y}
+              r="5"
+              class="chart-node-dot"
+            />
+            <text
+              x={position.x + (position.anchor === 'start' ? 13 : -13)}
+              y={position.y + 4}
+              text-anchor={position.anchor}
+              class="chart-node-label"
+              font-family="var(--font-display-stack)"
+              font-size="11.5"
+            >
+              {label}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+
+    {hotspotData.map((item) => {
+      const position = POSITIONS[item.id]
+      return (
+        <a
+          href={item.href}
+          data-hotspot={item.id}
+          aria-label={`Preview ${item.name}`}
+          class="chart-hotspot"
+          style={`left:${(position.x / 760) * 100}%;top:${(position.y / 620) * 100}%`}
+        />
+      )
+    })}
+  </div>
+
+  <div class="chart-strip hide-scrollbar flex gap-px overflow-x-auto border border-line bg-line md:hidden">
+    {projectsData.map((project) => {
+      const isActive = project.id === defaultProject.id
+      return (
+        <button
+          type="button"
+          data-chip={project.id}
+          aria-pressed={isActive ? 'true' : 'false'}
+          class:list={['chart-chip press shrink-0 border-b-2 bg-bg px-3 py-2.5 text-left', { 'is-active': isActive }]}
+        >
+          <span class="block whitespace-nowrap font-display text-[12px] font-medium leading-tight">
+            {project.shortName ?? project.name}
+          </span>
+          <span class="mt-0.5 block whitespace-nowrap font-display text-[11px] text-muted">
+            {domains.find((domain) => domain.id === project.domain)?.label}
+          </span>
+        </button>
+      )
+    })}
+  </div>
+
+  <div class="mt-6 border-t border-line pt-5">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p class="font-display text-[12px] text-muted" data-readout-kicker>
+          {defaultDomain?.label} · {defaultProject.type}
+        </p>
+        <h3 class="mt-1 font-display text-[24px] font-semibold leading-tight tracking-[-0.03em]" data-readout-name>
+          {defaultProject.name}
+        </h3>
+        <p class="mt-2 max-w-xl font-text text-[15px] leading-7 text-muted" data-readout-claim>
+          {defaultProject.claim}
+        </p>
+      </div>
+      <a
+        href={`/work/${defaultProject.id}`}
+        data-readout-link
+        class="press btn-primary btn-small inline-flex shrink-0 items-center gap-1.5 self-start"
+      >
+        <span>Open plate</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M7 17 17 7M9 7h8v8" />
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <script type="application/json" data-chart-data set:html={JSON.stringify(hotspotData)} />
+</div>
+
+<script>
+  const chart = document.querySelector<HTMLElement>('[data-chart]')
+  if (chart) {
+    const dataEl = chart.querySelector<HTMLScriptElement>('[data-chart-data]')
+    const items: Array<{
+      id: string
+      href: string
+      name: string
+      claim: string
+      type: string
+      domain: string
+    }> = dataEl ? JSON.parse(dataEl.textContent || '[]') : []
+    const byId = new Map(items.map((item) => [item.id, item]))
+    const defaultId = items[0]?.id ?? ''
+    const nodes = Array.from(chart.querySelectorAll<SVGGElement>('[data-node]'))
+    const edgeEls = Array.from(chart.querySelectorAll<SVGPathElement>('.chart-edge'))
+    const chips = Array.from(chart.querySelectorAll<HTMLButtonElement>('[data-chip]'))
+    const hotspots = Array.from(chart.querySelectorAll<HTMLAnchorElement>('[data-hotspot]'))
+    const kicker = chart.querySelector<HTMLElement>('[data-readout-kicker]')
+    const nameEl = chart.querySelector<HTMLElement>('[data-readout-name]')
+    const claimEl = chart.querySelector<HTMLElement>('[data-readout-claim]')
+    const linkEl = chart.querySelector<HTMLAnchorElement>('[data-readout-link]')
+
+    let activeId = defaultId
+    let pinned = false
+
+    const render = (id: string) => {
+      activeId = byId.has(id) ? id : defaultId
+      const item = byId.get(activeId)
+      if (!item) return
+
+      nodes.forEach((node) => {
+        node.classList.toggle('is-active', node.dataset.node === activeId)
+      })
+      edgeEls.forEach((edge) => {
+        const on = edge.dataset.edgeA === activeId || edge.dataset.edgeB === activeId
+        edge.classList.toggle('is-active', on)
+      })
+      chips.forEach((chip) => {
+        const on = chip.dataset.chip === activeId
+        chip.classList.toggle('is-active', on)
+        chip.setAttribute('aria-pressed', String(on))
+      })
+      if (kicker) kicker.textContent = `${item.domain} · ${item.type}`
+      if (nameEl) nameEl.textContent = item.name
+      if (claimEl) claimEl.textContent = item.claim
+      if (linkEl) linkEl.href = item.href
+    }
+
+    const preview = (id: string | null) => {
+      if (id) render(id)
+      else if (!pinned) render(defaultId)
+    }
+
+    hotspots.forEach((hotspot) => {
+      hotspot.addEventListener('pointerenter', () => preview(hotspot.dataset.hotspot ?? null))
+      hotspot.addEventListener('pointerleave', () => preview(null))
+      hotspot.addEventListener('focus', () => preview(hotspot.dataset.hotspot ?? null))
+      hotspot.addEventListener('blur', () => preview(null))
+    })
+
+    chips.forEach((chip) => {
+      chip.addEventListener('focus', () => render(chip.dataset.chip ?? defaultId))
+      chip.addEventListener('click', () => {
+        pinned = true
+        render(chip.dataset.chip ?? defaultId)
+      })
+    })
+
+    // Draw the graph once it is about to enter the viewport.
+    const root = chart
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            chart.classList.add('is-live')
+            io.disconnect()
+          }
+        },
+        { rootMargin: '120px 0px' },
+      )
+      io.observe(root)
+    } else {
+      chart.classList.add('is-live')
+    }
+  }
+</script>

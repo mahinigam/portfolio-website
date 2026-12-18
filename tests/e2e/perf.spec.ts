@@ -1,333 +1,143 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Performance budgets for the snap transition, measured against the production
- * build (the Playwright web server runs `vite preview`).
+ * Architectural performance budgets, measured against the static production
+ * build (`astro preview`). Numeric ceilings stay generous so CI variance does
+ * not make them flaky; the invariants are what matter:
  *
- * The product budgets in the plan target an Apple M-class laptop. CI runs
- * headless Chromium with SwiftShader (software rasterisation), where the
- * full-viewport seam shader is 5–10× slower, so the numeric ceilings are
- * picked per device class. The assertions this file exists for are
- * architectural and hold on every machine:
- *
- *   - the first frame is submitted synchronously on pointerdown (no React gate)
- *   - navigation never waits for the DOM capture on a warm cache
- *   - nothing rasterises the page after the transition settles
- *   - shader programs are compiled once, not per transition
- *
- * Tighten `software` only with measurements from the CI runner, not a laptop.
+ *   - the continuous home and case-study pages never fetch React, Three.js,
+ *     the intro bundle, or the old DOM-capture code
+ *   - no <canvas> or WebGL context is created outside the opt-in intro
+ *   - the case study page is complete and readable with JavaScript disabled
+ *   - navigation between static pages stays fast under 4× CPU throttling
  */
 
-interface Budget {
-  firstFrame: number
-  commit: number
-  complete: number
-  longBefore: number
-  longAfter: number
-  throttledCommit: number
-  throttledComplete: number
-  coldCommit: number
-}
+const HEAVY_JS = /BondCinemaStage|mountBondIntro|BondIntro|client\.|three|snap|modern-screenshot/i
 
-const GPU_BUDGET: Budget = {
-  firstFrame: 16,
-  commit: 120,
-  complete: 500,
-  longBefore: 50,
-  longAfter: 20,
-  throttledCommit: 200,
-  throttledComplete: 700,
-  coldCommit: 150,
-}
-
-const SOFTWARE_BUDGET: Budget = {
-  firstFrame: 16,
-  // `complete` is measured from `snap:press` and includes pre-sweep work
-  // (commit + 2 rAFs), the 2.5x (1000 ms) sweep wall-clock cap, and up to one
-  // slow SwiftShader frame overshoot before `tick` observes `outOfTime`.
-  // Calibrated from CI SwiftShader measurements (1896–1938 ms unthrottled,
-  // 2167–2197 ms at 4x CPU throttle) with CI variance headroom.
-  commit: 400,
-  complete: 2200,
-  longBefore: 900,
-  longAfter: 300,
-  throttledCommit: 800,
-  throttledComplete: 2500,
-  coldCommit: 400,
-}
-
-interface SnapRun {
-  firstFrame: number | null
-  commit: number | null
-  sweepStart: number | null
-  complete: number | null
-  instant: boolean
-  compiles: number
-  longBefore: number[]
-  longAfter: number[]
-}
-
-/** Count shader compiles and record long tasks. Must run before `goto`. */
-async function installProbes(page: Page): Promise<void> {
+async function installMobileProbes(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const w = window as unknown as {
-      __snapLongTasks: Array<{ d: number; at: number }>
-      __snapCompiles: number
+    try {
+      window.sessionStorage.setItem('portfolio_bond_intro_seen_v1', '1')
+    } catch {
+      // ignore
     }
-    w.__snapLongTasks = []
-    w.__snapCompiles = 0
-
+    const w = window as unknown as {
+      __long: number[]
+      __webgl: number
+    }
+    w.__long = []
+    w.__webgl = 0
     try {
       new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          w.__snapLongTasks.push({ d: entry.duration, at: entry.startTime })
-        }
+        for (const entry of list.getEntries()) w.__long.push(Math.round(entry.duration))
       }).observe({ type: 'longtask', buffered: false })
     } catch {
-      // Not supported outside Chromium; this spec only runs there.
+      // Chromium only.
     }
-
-    const proto = window.WebGL2RenderingContext?.prototype
-    if (!proto) return
-    const compile = proto.compileShader
-    proto.compileShader = function (
-      this: WebGL2RenderingContext,
-      ...args: Parameters<typeof compile>
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...rest: unknown[]
     ) {
-      w.__snapCompiles += 1
-      return compile.apply(this, args)
-    }
+      if (String(type).startsWith('webgl')) w.__webgl += 1
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (original as any).call(this, type, ...rest)
+    } as typeof original
   })
 }
 
-async function detectHardwareGpu(page: Page): Promise<boolean> {
+async function loadedAssets(page: Page) {
   return page.evaluate(() => {
-    const canvas = document.createElement('canvas')
-    const gl = canvas.getContext('webgl2')
-    if (!gl) return false
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    const renderer = info
-      ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
-      : ''
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return !/swiftshader|software|llvmpipe|mesa offscreen/i.test(renderer)
-  })
-}
-
-async function budgetFor(page: Page): Promise<Budget> {
-  return (await detectHardwareGpu(page)) ? GPU_BUDGET : SOFTWARE_BUDGET
-}
-
-async function getCompileCount(page: Page): Promise<number> {
-  return page.evaluate(
-    () => (window as unknown as { __snapCompiles?: number }).__snapCompiles ?? 0
-  )
-}
-
-async function readRun(page: Page): Promise<SnapRun> {
-  return page.evaluate(() => {
-    const at = (name: string) =>
-      performance.getEntriesByName(name, 'mark')[0]?.startTime ?? null
-    const press = at('snap:press')
-    const rel = (name: string) => {
-      const mark = at(name)
-      return mark == null || press == null ? null : Math.round(mark - press)
-    }
-    const settle = at('snap:sweep-end') ?? at('snap:instant')
-    const longTasks =
-      (window as unknown as { __snapLongTasks?: Array<{ d: number; at: number }> })
-        .__snapLongTasks ?? []
-
+    const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+    const scripts = resources.filter((entry) => /\/_astro\/.*\.js$/.test(entry.name))
+    const jsBytes = scripts.reduce((sum, entry) => sum + (entry.encodedBodySize || 0), 0)
     return {
-      firstFrame: rel('snap:visible'),
-      commit: rel('snap:committed'),
-      sweepStart: rel('snap:sweep-start'),
-      complete: rel('snap:sweep-end'),
-      instant: at('snap:instant') != null,
-      compiles:
-        (window as unknown as { __snapCompiles?: number }).__snapCompiles ?? 0,
-      longBefore:
-        press == null || settle == null
-          ? []
-          : longTasks
-              .filter((e) => e.at >= press && e.at <= settle + 60)
-              .map((e) => Math.round(e.d)),
-      longAfter:
-        settle == null
-          ? []
-          : longTasks
-              .filter((e) => e.at > settle + 60)
-              .map((e) => Math.round(e.d)),
+      names: resources.map((entry) => entry.name.replace(location.origin, '')),
+      scripts: scripts.map((entry) => entry.name.replace(location.origin, '')),
+      jsBytes,
+      long: (window as unknown as { __long: number[] }).__long,
+      webgl: (window as unknown as { __webgl: number }).__webgl,
+      canvases: document.querySelectorAll('canvas').length,
     }
   })
 }
 
-async function waitForWarmCache(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () =>
-      (window as unknown as { __snapSnapshotReady?: boolean })
-        .__snapSnapshotReady === true,
-    null,
-    { timeout: 20_000 }
-  )
-}
-
-/**
- * Wait for the run to settle instead of sleeping a guessed duration. Marks are
- * cleared on every press, so this observes the current run only. A machine too
- * slow to finish at all reports a real timeout here rather than a null that
- * looks like a logic bug.
- */
-async function waitForSettle(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () =>
-      performance.getEntriesByName('snap:sweep-end', 'mark').length > 0 ||
-      performance.getEntriesByName('snap:instant', 'mark').length > 0,
-    null,
-    { timeout: 20_000 }
-  )
-}
-
-/** Observe for two seconds past the settle, where a late re-capture would run. */
-async function watchForLateWork(page: Page): Promise<void> {
-  await page.waitForTimeout(2000)
-}
-
-async function openPortfolio(page: Page): Promise<void> {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await installProbes(page)
-  await page.goto('/?skipIntro=true&perf=1')
-  await page.waitForFunction(() => document.body.scrollHeight > 3000)
-}
-
-test.describe('SnapTransition performance', () => {
-  test('warm cache: paints on pointerdown and navigates without a capture', async ({
+test.describe('Static-first performance', () => {
+  test('home (desktop and mobile) ships no React, Three.js, capture, or WebGL', async ({
     page,
   }) => {
-    await openPortfolio(page)
-    const budget = await budgetFor(page)
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport)
+      await installMobileProbes(page)
+      await page.goto('/?skipIntro=true', { waitUntil: 'networkidle' })
+      await page.waitForTimeout(1200)
 
-    // Deterministic "warm": the idle capture has landed, so the click path is
-    // the fast path rather than a guess about machine speed.
-    await waitForWarmCache(page)
-    const compilesBefore = await getCompileCount(page)
-
-    await page.getByRole('button', { name: /Open plate/i }).first().click()
-    await expect(page).toHaveURL(/#\/work\//)
-    await expect(
-      page.getByRole('button', { name: /Back to the index/i }).first()
-    ).toBeVisible()
-
-    // Settle, then observe for two more seconds: the old implementation fired
-    // a full-page re-capture ~600 ms after this point.
-    await waitForSettle(page)
-    await watchForLateWork(page)
-    const run = await readRun(page)
-
-    expect(run.instant, 'warm cache should run the effect').toBe(false)
-    expect(run.firstFrame, 'first frame was never submitted').not.toBeNull()
-    expect(run.firstFrame!).toBeLessThanOrEqual(budget.firstFrame)
-    expect(run.commit, 'navigation waited on work').not.toBeNull()
-    expect(run.commit!).toBeLessThanOrEqual(budget.commit)
-    expect(run.sweepStart).not.toBeNull()
-    expect(run.complete, 'sweep did not finish').not.toBeNull()
-    expect(run.complete!).toBeLessThanOrEqual(budget.complete)
-    expect(run.compiles, 'programs recompiled for a transition').toBe(
-      compilesBefore
-    )
-    const worstBefore = Math.max(0, ...run.longBefore)
-    const worstAfter = Math.max(0, ...run.longAfter)
-    expect(
-      worstBefore,
-      `long task inside the animation window: [${run.longBefore.join(', ')}]`
-    ).toBeLessThanOrEqual(budget.longBefore)
-    expect(
-      worstAfter,
-      `work ran after the transition settled: [${run.longAfter.join(', ')}]`
-    ).toBeLessThanOrEqual(budget.longAfter)
+      const assets = await loadedAssets(page)
+      expect(assets.canvases).toBe(0)
+      expect(assets.webgl).toBe(0)
+      for (const name of assets.names) {
+        expect(name, `unexpected heavy asset: ${name}`).not.toMatch(HEAVY_JS)
+      }
+      // Two small layout scripts plus the shared preload helper.
+      expect(assets.jsBytes).toBeLessThan(12_000)
+      expect(Math.max(0, ...assets.long)).toBeLessThan(250)
+    }
   })
 
-  test('a second transition reuses the compiled programs', async ({ page }) => {
-    await openPortfolio(page)
-    await waitForWarmCache(page)
+  test('case-study URLs ship no heavy JavaScript and have zero canvases', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await installMobileProbes(page)
+    await page.goto('/work/gitpolis', { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1200)
 
-    const plate = page.getByRole('button', { name: /Open plate/i }).first()
-    await plate.click()
-    await expect(page).toHaveURL(/#\/work\//)
-    await expect(
-      page.getByRole('button', { name: /Back to the index/i }).first()
-    ).toBeVisible()
-    await waitForSettle(page)
-
-    const compilesAfterFirst = await getCompileCount(page)
-    expect(compilesAfterFirst).toBeGreaterThan(0)
-
-    await page.getByRole('button', { name: /Back to the index/i }).first().click()
-    await expect(
-      page.getByRole('button', { name: /Open plate/i }).first()
-    ).toBeVisible()
-
-    // Dwell on the plate so its pointer-intent capture lands, giving the second
-    // open the same warm path as the first.
-    await plate.hover()
-    await waitForWarmCache(page)
-
-    await plate.click()
-    await expect(page).toHaveURL(/#\/work\//)
-    await waitForSettle(page)
-
-    const run = await readRun(page)
-    expect(run.compiles, 'second transition recompiled shaders').toBe(
-      compilesAfterFirst
-    )
-    expect(run.complete, 'second sweep did not finish').not.toBeNull()
+    const assets = await loadedAssets(page)
+    expect(assets.canvases).toBe(0)
+    expect(assets.webgl).toBe(0)
+    expect(assets.scripts.length).toBeLessThanOrEqual(2)
+    for (const name of assets.names) {
+      expect(name, `unexpected heavy asset: ${name}`).not.toMatch(HEAVY_JS)
+    }
+    expect(assets.jsBytes).toBeLessThan(8_000)
   })
 
-  test('holds the budget at 4x CPU throttle', async ({ page }) => {
-    await openPortfolio(page)
-    const budget = await budgetFor(page)
+  test('the cinematic intro stays opt-in and gated to desktop', async ({ page }) => {
+    // Mobile: even without a session flag the intro bundle is never requested.
+    await page.setViewportSize({ width: 390, height: 844 })
+    const requested: string[] = []
+    page.on('request', (req) => {
+      if (req.url().endsWith('.js')) requested.push(req.url())
+    })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    await page.waitForTimeout(1500)
+    expect(requested.join('\n')).not.toMatch(HEAVY_JS)
+    await expect(page.getByTestId('bond-intro-overlay')).toHaveCount(0)
+  })
+
+  test('navigating to a case study stays fast at 4× CPU throttle', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await installMobileProbes(page)
+    await page.goto('/?skipIntro=true', { waitUntil: 'networkidle' })
 
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
 
-    await waitForWarmCache(page)
-    await page.getByRole('button', { name: /Open plate/i }).first().click()
-    await expect(page).toHaveURL(/#\/work\//, { timeout: 5000 })
+    const link = page.locator('a[href="/work/codebase-cartographer"]').first()
+    await link.scrollIntoViewIfNeeded()
+    const start = Date.now()
+    await link.click()
+    await expect(page).toHaveURL(/\/work\/codebase-cartographer$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Codebase Cartographer')
+    const elapsed = Date.now() - start
+    expect(elapsed, `navigation took ${elapsed}ms`).toBeLessThan(3000)
 
-    await waitForSettle(page)
-    const run = await readRun(page)
-
-    expect(run.firstFrame).not.toBeNull()
-    expect(run.firstFrame!).toBeLessThanOrEqual(budget.firstFrame)
-    expect(run.commit).not.toBeNull()
-    expect(run.commit!).toBeLessThanOrEqual(budget.throttledCommit)
-    expect(run.complete).not.toBeNull()
-    expect(run.complete!).toBeLessThanOrEqual(budget.throttledComplete)
-
+    const assets = await loadedAssets(page)
+    for (const name of assets.names) {
+      expect(name, `heavy asset after navigation: ${name}`).not.toMatch(HEAVY_JS)
+    }
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-  })
-
-  test('cold click degrades instead of stalling', async ({ page }) => {
-    await openPortfolio(page)
-    const budget = await budgetFor(page)
-
-    const warm = await page.evaluate(
-      () =>
-        (window as unknown as { __snapSnapshotReady?: boolean })
-          .__snapSnapshotReady === true
-    )
-    expect(warm, 'precondition: cache should be cold this early').toBe(false)
-
-    await page.getByRole('button', { name: /Open plate/i }).first().click()
-    await expect(page).toHaveURL(/#\/work\//, { timeout: 5000 })
-    await waitForSettle(page)
-
-    const run = await readRun(page)
-    // Either the capture beat the deadline, or we navigated instantly. Both are
-    // acceptable; blocking past the budget is not.
-    expect(run.instant, 'a cold click should navigate instantly').toBe(true)
-    expect(run.commit).not.toBeNull()
-    expect(run.commit!).toBeLessThanOrEqual(budget.coldCommit)
-    await expect(page.getByTestId('snap-transition-canvas')).toBeHidden()
   })
 })

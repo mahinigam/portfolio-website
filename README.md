@@ -2,33 +2,34 @@
 
 A portfolio of twelve systems, read as an atlas. One editorial surface: a navigable chart, three featured plates, a filterable index, and a page for every system. Each project is drawn from its own data rather than illustrated with stock imagery.
 
-Built with **React 19**, **TypeScript**, **Vite 7**, and **Tailwind CSS v4**. No UI framework, no component library.
+Built with **Astro 7**, **React 19 islands**, **TypeScript**, and **Tailwind CSS v4**. Static HTML first: the home page and all twelve case studies are generated at build time, and JavaScript only loads for the few controls that need it.
 
 ## The idea
 
 - **One atlas, not a card grid.** Twelve systems are placed across four domains — intelligence, data, interface, and systems — and connected by the tools they actually share.
 - **Every project gets a plate.** Twelve bespoke SVG figures, one per system, drawn from its architecture, metrics, and behaviour. No screenshots standing in for thinking.
-- **Every project gets a page.** The same route, `#/work/:id`, works for all twelve. Three featured systems get the full problem / approach / evidence spread; the rest get the plate, metrics, stack, and links.
-- **The interface is part of the argument.** A film-style opening, an interactive chart, and a full-page disintegration on project open. All of it respects `prefers-reduced-motion`.
+- **Every project gets a real page.** `/work/<id>` is a static document for all twelve. Three featured systems get the full problem / approach / evidence spread; the rest get the plate, metrics, stack, and links.
+- **The interface is part of the argument.** A three-plane vector cover that scrubs on scroll, a film-style opening on desktop, and native cross-document View Transitions that morph a plate into its case study. All of it respects `prefers-reduced-motion`.
 
 ## Features
 
-- **Atlas home** (`src/modes/atlas/AtlasHome.tsx`): chart, featured work, filterable index, method notes, and contact.
-- **Navigable chart** (`src/data/chartLayout.ts`): one shared layout; edges are generated from tools the projects actually share.
-- **Bespoke plates** (`src/components/figures/`): twelve deterministic SVG figures built from each project's data.
-- **Case studies** (`src/modes/CaseStudyView.tsx`): shared route and plate for all twelve; the three featured systems also get a problem / approach / evidence spread.
-- **Snap transition** (`src/components/snap-transition/`): opening a project captures the current viewport, then disintegrates it with a WebGL2 particle sweep, Kirby krackle edge, and wind. The snapshot is pre-captured while the page is idle and reused on click.
-- **Bond intro** (`src/components/bond-intro/`): a GSAP + Web Audio opening sequence with film grain, a reticle, and an iris reveal. Plays once per tab session, skippable with `Esc`, replayable from the footer.
+- **Static-first routes** (`src/pages/index.astro`, `src/pages/work/[id].astro`): case studies render with zero client JavaScript; the home page ships roughly 2–3 KB of layout JS when the intro is skipped.
+- **Three-plane parallax cover** (`src/components/site/HeroParallax.astro`): procedural SVG sky/observatory/terraces, a dark foreground ridge and astrolabe frame, a title sandwiched between planes, scroll-driven camera push via CSS `animation-timeline: scroll()`, and fine-pointer drift. Mobile gets an anchored crop of the same vector scene.
+- **Native View Transitions**: an inline `@view-transition { navigation: auto; }` opt-in, a paper wipe on `::view-transition-new(root)`, and shared-element names (`plate-<id>`, `title-<id>`) stamped on click before navigation. Speculation Rules prefetch and prerender `/work/*` on Chromium. Old `#/work/<id>` URLs redirect to the new paths.
+- **Navigable chart** (`src/components/site/AtlasChart.astro`): one shared layout from `src/data/chartLayout.ts`; edges are generated from tools the projects actually share. Hover/focus updates the readout; mobile gets a selectable strip.
+- **Bespoke plates** (`src/components/figures/`): twelve deterministic SVG figures rendered to static HTML at build time.
+- **Bond intro** (`src/components/bond-intro/`): a GSAP + Web Audio opening sequence with film grain, a reticle, and an iris reveal. Desktop-only, plays once per tab session, skippable with `Esc`, replayable from the footer; React and Three.js are dynamically imported only if it actually plays.
 - **Content model** (`src/data/projectsData.ts`): one source of truth — claim, domain, status, metrics, stack, case study, images, links.
-- **Accessibility**: skip link, keyboard-operable chart nodes and index rows, visible focus, contrast-checked muted text, and reduced-motion fallbacks for the intro and the snap.
-- **Performance**: the snap capture copies only the style properties the design uses, culls offscreen chunks, and collapses fully above-viewport subtrees into same-size boxes so dense SVG plates are never restyled.
+- **Accessibility**: skip link, keyboard-operable chart nodes and index rows, visible focus, contrast-checked muted text, and reduced-motion fallbacks for the intro, hero scrub, and view transitions.
+- **Performance**: Latin-only self-hosted fonts with preloads, `content-visibility: auto` on below-fold sections, rAF-throttled pointer drift, no canvas or WebGL on the continuous pages, and deferred analytics off localhost.
 
 ## Routes and flags
 
 | URL | Behaviour |
 | --- | --- |
 | `/` | Atlas home |
-| `/#/work/codebase-cartographer` | Case study for a project |
+| `/work/codebase-cartographer` | Case study for a project (one static page per system) |
+| `/#/work/codebase-cartographer` | Legacy hash URL, redirected to `/work/...` |
 | `/?skipIntro=true` | Skip the opening sequence |
 
 ## Structure
@@ -36,54 +37,44 @@ Built with **React 19**, **TypeScript**, **Vite 7**, and **Tailwind CSS v4**. No
 ```
 src/
   components/
-    bond-intro/       GSAP + Web Audio opening sequence
-    snap-transition/  viewport capture, style allowlist, WebGL2 disintegration
+    bond-intro/       GSAP + Web Audio opening sequence (desktop-only island)
     figures/          twelve bespoke SVG plates + shared primitives
-    AtlasChart.tsx    shared chart layout and node network
-    ProjectPlate.tsx  plate wrapper
-    Nav.tsx           sticky navigation
-    Footer.tsx        contact links and intro replay
+    site/             Astro components: Header, HeroParallax, AtlasChart, Footer
+    Metrics.tsx, ProjectLinks.tsx, ProjectPlate.tsx, SectionHeading.tsx
   data/               projectsData.ts, chartLayout.ts, method.ts
-  hooks/              useRoute.ts
-  modes/
-    atlas/            AtlasHome
-    CaseStudyView.tsx
+  layouts/Layout.astro  meta, fonts, speculation rules, view transitions, reveal + analytics
+  pages/              index.astro, work/[id].astro, 404.astro
+  scripts/            lazy intro boot + mount
   types/              portfolio.ts
+public/
+  fonts/              Latin subsets of Libre Franklin, Source Serif 4, Monaspace Argon
 tests/
-  unit/               data, chart, and transition invariants
-  e2e/                Playwright flows (desktop + mobile)
+  unit/               data and chart invariants
+  e2e/                Playwright flows (desktop, mobile, no-JS, perf budgets)
 ```
 
 ## Tech stack
 
-- React 19, TypeScript (strict), Vite 7
-- Tailwind CSS v4 with CSS-first `@theme` tokens
-- GSAP for the opening timeline; everything else is CSS, Canvas 2D, or WebGL2
-- `modern-screenshot` for viewport capture
-- Self-hosted type: Libre Franklin + Source Serif 4 via `@fontsource`, Monaspace in `public/fonts/`
+- Astro 7 (static output) with React 19 islands and Tailwind CSS v4
+- GSAP + Three.js loaded lazily for the optional intro only
+- Native CSS View Transitions + Speculation Rules + scroll-driven animations
+- Self-hosted type: Libre Franklin, Source Serif 4, Monaspace Argon (`public/fonts/`)
 - Lucide icons
 - Testing: Node test runner, Playwright, ESLint
-- Deployment: Vercel (Analytics, Speed Insights)
+- Deployment: Vercel (`cleanUrls`, immutable `/_astro` caching; Analytics and Speed Insights load deferred)
 
 ## Scripts
 
 ```bash
-npm run dev        # Start Vite dev server
+npm run dev        # Start Astro dev server
 npm run typecheck  # Strict TypeScript check
-npm test           # Unit tests (data, chart, and transition invariants)
+npm test           # Unit tests (data and chart invariants)
 npm run lint       # ESLint
-npm run build      # Typecheck and build to dist/
+npm run build      # Typecheck and build static pages to dist/
 npm run preview    # Preview the production build
 npm run test:e2e   # Playwright flows (desktop + mobile)
 ```
 
-## Release 3.2
+## Release notes
 
-- **3.2.2:** Made the project-open transition press-synchronous: ignition starts on the press frame and the full sweep completes in under 500 ms with no long tasks. Densified the black ink cloud while keeping the teal rim and bright sparks, and added `?ink=` and `?perf=` tuning hooks.
-- **3.2.1:** Removed unused assets, fonts, and dependencies, and replaced the oversized favicon with a square 180×180 icon.
-- Refreshed the share card at 1200×630 with the current Atlas identity and a real project plate.
-- Made the project-open transition fast on the scrolled index: pre-captured viewport, offscreen culling, and a style-property allowlist.
-- Corrected the scrolled snapshot: tall clone + crop, sticky header kept in flow, and pixel-checked alignment.
-- Added end-to-end coverage for opening a project from the scrolled index.
-
-See the [v3.2.2 release](https://github.com/mahinigam/portfolio-website/releases/tag/v3.2.2) for the full change set.
+See the [releases](https://github.com/mahinigam/portfolio-website/releases) for the full change history.

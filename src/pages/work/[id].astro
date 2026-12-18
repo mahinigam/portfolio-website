@@ -1,0 +1,207 @@
+---
+import Layout from '../../layouts/Layout.astro'
+import Header from '../../components/site/Header.astro'
+import Footer from '../../components/site/Footer.astro'
+import Metrics from '../../components/Metrics'
+import ProjectLinks from '../../components/ProjectLinks'
+import ProjectPlate from '../../components/ProjectPlate'
+import { domains, projectsData } from '../../data/projectsData'
+import type { Project } from '../../types/portfolio'
+
+export function getStaticPaths() {
+  return projectsData.map((project) => ({
+    params: { id: project.id },
+    props: { project },
+  }))
+}
+
+interface Props {
+  project: Project
+}
+
+const { project } = Astro.props
+const domain = domains.find((item) => item.id === project.domain)
+const position = projectsData.findIndex((item) => item.id === project.id)
+const prev = projectsData[(position - 1 + projectsData.length) % projectsData.length]
+const next = projectsData[(position + 1) % projectsData.length]
+const label = 'font-display text-[12px] font-medium text-muted'
+const plateName = `plate-${project.id}`
+const titleName = `title-${project.id}`
+const pageTitle = `${project.name} — Mahi Nigam`
+const pageDescription = project.claim
+---
+
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  ogTitle={`${project.name} — Mahi Nigam`}
+  ogDescription={pageDescription}
+  path={`/work/${project.id}`}
+  pageType="article"
+>
+  <Header />
+
+  <main id="main" class="pt-14">
+    <article class="page-shell py-8 md:py-12">
+      <a
+        href="/#index"
+        class={`press inline-flex items-center gap-2 text-muted hover:text-ink ${label}`}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
+        Back to the index
+      </a>
+
+      <header class="case-header mt-8 md:mt-12">
+        <p class={label}>
+          Plate {project.index} · {domain?.label}
+        </p>
+        <h1
+          class="mt-3 max-w-4xl font-display text-[clamp(2.7rem,6vw,5rem)] font-semibold leading-[0.94] tracking-[-0.055em]"
+          style={`view-transition-name:${titleName}`}
+        >
+          {project.name}
+        </h1>
+        <p class="mt-4 max-w-2xl font-text text-[21px] leading-9 text-ink md:text-[25px] md:leading-10">
+          {project.claim}
+        </p>
+        <p class="mt-3 font-display text-[13px] text-muted">{project.type}</p>
+      </header>
+
+      <div class="case-plate mt-8 md:mt-10" style={`view-transition-name:${plateName}`}>
+        <ProjectPlate project={project} />
+      </div>
+
+      <div class="mt-10 grid gap-10 md:mt-14 md:grid-cols-12 md:gap-12">
+        <aside class="md:col-span-4">
+          <div class="md:sticky md:top-20">
+            <p class={label}>At a glance</p>
+            <dl class="mt-4 border-t border-line">
+              <div class="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+                <dt class="font-display text-[12px] text-muted">Domain</dt>
+                <dd class="font-display text-[13px] font-medium">{domain?.label}</dd>
+              </div>
+              <div class="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+                <dt class="font-display text-[12px] text-muted">Type</dt>
+                <dd class="text-right font-display text-[13px] font-medium">{project.type}</dd>
+              </div>
+              <div class="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+                <dt class="font-display text-[12px] text-muted">Status</dt>
+                <dd class="font-display text-[13px] font-medium">
+                  {project.status === 'live' ? 'Live' : 'Repository'}
+                </dd>
+              </div>
+            </dl>
+
+            <div class="mt-6">
+              <Metrics metrics={project.metrics} variant="rows" />
+            </div>
+
+            <p class={`${label} mt-6`}>Stack</p>
+            <ul class="mt-3 flex flex-wrap gap-1.5">
+              {project.stack.map((item) => (
+                <li class="border border-line px-2 py-1 font-display text-[11px] text-muted">
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <div class="mt-6">
+              <ProjectLinks project={project} />
+            </div>
+          </div>
+        </aside>
+
+        <div class="md:col-span-8">
+          <div class="reveal">
+            <section>
+              <h2 class="font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">
+                The problem
+              </h2>
+              <p class="mt-4 font-text text-[19px] leading-9">
+                {project.caseStudy?.problem ?? project.utility}
+              </p>
+            </section>
+          </div>
+
+          <div class="reveal mt-10 border-t border-line pt-8">
+            <section>
+              <h2 class="font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">
+                What I built
+              </h2>
+              <ol class="mt-4 space-y-4">
+                {(project.caseStudy?.approach ?? [project.utility]).map((step, index) => (
+                  <li class="grid grid-cols-[28px_1fr] gap-3">
+                    <span class="data-face pt-1 text-[11px] text-accent">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <p class="font-text text-[17px] leading-8">{step}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+
+          {project.caseStudy?.evidence && (
+            <div class="reveal mt-10 border-t border-line pt-8">
+              <section>
+                <h2 class="font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  Evidence
+                </h2>
+                <p class="mt-4 max-w-2xl border-l-2 border-accent pl-5 font-text text-[18px] leading-9">
+                  {project.caseStudy.evidence}
+                </p>
+              </section>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <nav aria-label="Adjacent systems" class="mt-12 grid gap-px border border-line bg-line sm:grid-cols-2">
+        <a
+          href={`/work/${prev.id}`}
+          class="press group bg-bg p-5 text-left hover:bg-surface"
+        >
+          <span class={`${label} inline-flex items-center gap-1.5`}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" />
+            </svg>
+            Previous
+          </span>
+          <span class="mt-2 block font-display text-[17px] font-medium tracking-[-0.02em] group-hover:text-accent">
+            {prev.name}
+          </span>
+        </a>
+        <a
+          href={`/work/${next.id}`}
+          class="press group bg-bg p-5 text-left hover:bg-surface sm:text-right"
+        >
+          <span class={`${label} inline-flex items-center justify-end gap-1.5`}>
+            Next
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+          <span class="mt-2 block font-display text-[17px] font-medium tracking-[-0.02em] group-hover:text-accent">
+            {next.name}
+          </span>
+        </a>
+      </nav>
+
+      <div class="mt-10 border-t border-line pt-6">
+        <a
+          href="/#index"
+          class="press inline-flex items-center gap-1.5 font-display text-[13px] font-medium text-muted hover:text-accent"
+        >
+          All twelve plates
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M7 17 17 7M9 7h8v8" />
+          </svg>
+        </a>
+      </div>
+    </article>
+  </main>
+
+  <Footer />
+</Layout>

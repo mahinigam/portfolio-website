@@ -1,0 +1,354 @@
+---
+import Layout from '../layouts/Layout.astro'
+import Header from '../components/site/Header.astro'
+import Footer from '../components/site/Footer.astro'
+import HeroParallax from '../components/site/HeroParallax.astro'
+import AtlasChart from '../components/site/AtlasChart.astro'
+import SectionHeading from '../components/SectionHeading'
+import Metrics from '../components/Metrics'
+import ProjectPlate from '../components/ProjectPlate'
+import ProjectLinks from '../components/ProjectLinks'
+import { domainCounts, domains, featuredProjects, projectsData } from '../data/projectsData'
+import { method } from '../data/method'
+
+const arrowUpRight = 'M7 17 17 7M9 7h8v8'
+---
+
+<Layout path="/" intro={true}>
+  <Header />
+
+  <main id="main">
+    <HeroParallax />
+
+    <section id="work" class="page-shell cv-auto scroll-mt-20 pt-14 pb-12 md:pt-24 md:pb-16">
+      <div class="reveal">
+        <SectionHeading
+          title="Selected work"
+          intro="Three systems that show the range: a code graph, a procedural city, and a credit policy that prices profit instead of a threshold."
+        />
+      </div>
+
+      <div class="mt-10 md:mt-14">
+        {featuredProjects.map((project, index) => {
+          const domain = domains.find((item) => item.id === project.domain)
+          const reverse = index % 2 === 1
+          return (
+            <div class="reveal">
+              <article
+                class:list={[
+                  'featured-row grid gap-8 border-t border-line py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-14',
+                  { 'featured-row--reverse': reverse },
+                ]}
+              >
+                <div class:list={['min-w-0 lg:col-span-7', { 'lg:order-2': reverse }]}>
+                  <a
+                    href={`/work/${project.id}`}
+                    class="plate-link press group block"
+                    aria-label={`Open plate: ${project.name}`}
+                  >
+                    <div
+                      class="plate-shell"
+                      data-vt-id={project.id}
+                      data-vt-kind="plate"
+                    >
+                      <ProjectPlate project={project} />
+                      <span class="plate-open">
+                        Open plate
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d={arrowUpRight} />
+                        </svg>
+                      </span>
+                    </div>
+                  </a>
+                </div>
+
+                <div class:list={['min-w-0 lg:col-span-5', { 'lg:order-1': reverse }]}>
+                  <p class="font-display text-[12px] text-muted">{domain?.label}</p>
+                  <h3
+                    class="mt-2 font-display text-[clamp(1.7rem,2.8vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]"
+                    data-vt-title-id={project.id}
+                  >
+                    <a href={`/work/${project.id}`} class="title-link">
+                      {project.name}
+                    </a>
+                  </h3>
+                  <p class="mt-3 max-w-md font-text text-[19px] leading-8 text-ink">
+                    {project.claim}
+                  </p>
+                  <p class="mt-4 font-text text-[16px] leading-7 text-muted">
+                    {project.caseStudy?.problem ?? project.utility}
+                  </p>
+
+                  <div class="mt-6">
+                    <Metrics metrics={project.metrics} />
+                  </div>
+
+                  <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+                    <ProjectLinks project={project} />
+                    <a
+                      href={`/work/${project.id}`}
+                      class="press inline-flex items-center gap-1.5 font-display text-[13px] font-medium text-ink hover:text-accent"
+                    >
+                      Read the case study
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d={arrowUpRight} />
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+
+    <section id="index" class="page-shell cv-auto scroll-mt-20 py-14 md:py-24">
+      <div class="reveal">
+        <SectionHeading
+          title="The index"
+          intro="All twelve systems, grouped by the work they do. Select one to read the plate."
+        />
+      </div>
+
+      <div class="reveal mt-10 border-t border-line pt-8 md:mt-12 md:pt-10">
+        <AtlasChart />
+      </div>
+
+      <div
+        role="group"
+        aria-label="Filter the index by domain"
+        class="mt-10 flex flex-wrap gap-2"
+        data-filter-group
+      >
+        <button
+          type="button"
+          data-filter="all"
+          aria-pressed="true"
+          class="filter-chip press border border-transparent bg-ink px-3 py-1.5 font-display text-[12px] font-medium text-bg"
+        >
+          All
+        </button>
+        {domainCounts.map((domain) => (
+          <button
+            type="button"
+            data-filter={domain.id}
+            aria-pressed="false"
+            class="filter-chip press border border-line px-3 py-1.5 font-display text-[12px] font-medium text-muted hover:border-line-strong hover:text-ink"
+          >
+            {domain.label} <span class="text-[11px] opacity-70">{domain.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="mt-8 border-t border-line" data-index-rows>
+        {projectsData.map((project) => {
+          const domain = domains.find((item) => item.id === project.domain)
+          return (
+            <a
+              href={`/work/${project.id}`}
+              data-domain={project.domain}
+              class="index-row press group grid w-full grid-cols-[72px_1fr_20px] items-center gap-4 border-b border-line py-4 text-left hover:bg-surface md:grid-cols-[140px_1fr_150px_24px] md:gap-6 md:py-5"
+            >
+              <span class="plate-shell plate-shell--thumb block" data-vt-id={project.id} data-vt-kind="plate">
+                <ProjectPlate project={project} compact className="w-[72px] md:w-[140px]" />
+              </span>
+              <span class="min-w-0">
+                <span class="block font-display text-[17px] font-medium tracking-[-0.02em] md:text-[20px]">
+                  {project.name}
+                </span>
+                <span class="mt-1 block font-text text-[14px] leading-6 text-muted">
+                  {project.claim}
+                </span>
+              </span>
+              <span class="hidden font-display text-[12px] text-muted md:block">
+                {domain?.label}
+              </span>
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+                class="text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+              >
+                <path d={arrowUpRight} />
+              </svg>
+            </a>
+          )
+        })}
+      </div>
+    </section>
+
+    <section id="method" class="page-shell cv-auto scroll-mt-20 py-14 md:py-24">
+      <div class="reveal">
+        <SectionHeading
+          title="How I work"
+          intro="Three habits that show up across the twelve systems. Each one has a project behind it."
+        />
+      </div>
+
+      <ol class="mt-10 grid gap-px border-t border-line bg-line md:grid-cols-3">
+        {method.map((note, index) => {
+          const project = projectsData.find((item) => item.id === note.projectId)
+          return (
+            <li class="bg-bg pt-6 pb-2 md:px-6 md:first:pl-0">
+              <div class="reveal" style={`transition-delay:${index * 60}ms`}>
+                <p class="data-face text-[11px] text-accent">{note.id}</p>
+                <h3 class="mt-3 font-display text-[clamp(1.3rem,1.9vw,1.7rem)] font-semibold tracking-[-0.03em]">
+                  {note.title}
+                </h3>
+                <p class="mt-3 font-text text-[16px] leading-7 text-muted">{note.body}</p>
+                <p class="mt-4 font-display text-[12px] text-muted">{note.evidence}</p>
+                {project && (
+                  <a
+                    href={`/work/${project.id}`}
+                    class="press mt-4 inline-flex items-center gap-1.5 font-display text-[13px] font-medium hover:text-accent"
+                  >
+                    {project.name}
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d={arrowUpRight} />
+                    </svg>
+                  </a>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+
+    <section id="contact" class="page-shell cv-auto scroll-mt-20 py-14 md:py-24">
+      <div class="reveal">
+        <div class="grid gap-10 border-t border-line pt-10 md:grid-cols-12 md:gap-12">
+          <div class="md:col-span-7">
+            <h2 class="font-display text-[clamp(2.2rem,4.8vw,4.2rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+              Let&apos;s make something legible.
+            </h2>
+            <p class="mt-5 max-w-lg font-text text-[17px] leading-8 text-muted">
+              If you have a system that needs a map, a model, or a clearer interface, write.
+            </p>
+            <div class="mt-8 flex flex-wrap items-center gap-3" data-copy-email>
+              <a
+                href="mailto:i.mahinigam@gmail.com"
+                class="press font-display text-[clamp(1.2rem,2.4vw,1.8rem)] font-medium tracking-[-0.03em] underline decoration-line-strong underline-offset-4 hover:text-accent"
+              >
+                i.mahinigam@gmail.com
+              </a>
+              <button
+                type="button"
+                data-copy-button
+                class="press inline-flex items-center gap-1.5 border border-line px-3 py-1.5 font-display text-[12px] font-medium text-muted hover:border-line-strong hover:text-ink"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="1.5" />
+                  <path d="M5 15V5a1 1 0 0 1 1-1h10" />
+                </svg>
+                <span data-copy-label>Copy</span>
+              </button>
+              <span aria-live="polite" class="sr-only" data-copy-live></span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3 md:col-span-5 md:items-end">
+            <a
+              href="https://github.com/mahinigam"
+              target="_blank"
+              rel="noreferrer"
+              class="press inline-flex items-center gap-1.5 font-display text-[15px] font-medium hover:text-accent"
+            >
+              GitHub
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d={arrowUpRight} />
+              </svg>
+            </a>
+            <a
+              href="https://linkedin.com/in/mahinigam"
+              target="_blank"
+              rel="noreferrer"
+              class="press inline-flex items-center gap-1.5 font-display text-[15px] font-medium hover:text-accent"
+            >
+              LinkedIn
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d={arrowUpRight} />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer showReplay={true} />
+</Layout>
+
+<script>
+  // Reveal-on-scroll: one observer for the whole page, transform + opacity only.
+  const reveals = Array.from(document.querySelectorAll<HTMLElement>('.reveal'))
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduce || !('IntersectionObserver' in window)) {
+    reveals.forEach((el) => el.classList.add('is-shown'))
+  } else {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-shown')
+            io.unobserve(entry.target)
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -4% 0px' },
+    )
+    reveals.forEach((el) => io.observe(el))
+  }
+
+  // Index filter — toggles visibility without re-rendering any SVG.
+  const filterGroup = document.querySelector<HTMLElement>('[data-filter-group]')
+  if (filterGroup) {
+    const chips = Array.from(filterGroup.querySelectorAll<HTMLButtonElement>('[data-filter]'))
+    const rows = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-index-rows] [data-domain]'))
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const active = chip.dataset.filter ?? 'all'
+        chips.forEach((other) => {
+          const on = other === chip
+          other.setAttribute('aria-pressed', String(on))
+          other.classList.toggle('bg-ink', on)
+          other.classList.toggle('text-bg', on)
+          other.classList.toggle('border-transparent', on)
+          other.classList.toggle('text-muted', !on)
+          other.classList.toggle('border-line', !on)
+        })
+        rows.forEach((row) => {
+          row.hidden = active !== 'all' && row.dataset.domain !== active
+        })
+      })
+    })
+  }
+
+  // Copy email.
+  const copyRoot = document.querySelector<HTMLElement>('[data-copy-email]')
+  if (copyRoot) {
+    const button = copyRoot.querySelector<HTMLButtonElement>('[data-copy-button]')
+    const label = copyRoot.querySelector<HTMLElement>('[data-copy-label]')
+    const live = copyRoot.querySelector<HTMLElement>('[data-copy-live]')
+    let timer = 0
+    button?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText('i.mahinigam@gmail.com')
+        if (label) label.textContent = 'Copied'
+        if (live) live.textContent = 'Email address copied'
+        window.clearTimeout(timer)
+        timer = window.setTimeout(() => {
+          if (label) label.textContent = 'Copy'
+          if (live) live.textContent = ''
+        }, 1800)
+      } catch {
+        window.location.href = 'mailto:i.mahinigam@gmail.com'
+      }
+    })
+  }
+</script>

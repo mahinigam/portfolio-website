@@ -1,0 +1,434 @@
+---
+// The cover is drawn as three vector planes so it stays sharp at any DPR and
+// weighs less than a single photograph. Scroll progress drives a slow camera
+// push through the observatory; fine pointers add a gentle opposing drift.
+---
+
+<section class="hero" id="top" data-hero data-hero-stage="revealed" aria-label="Cover">
+  <div class="hero-track">
+    <div class="hero-sticky">
+      <div class="hero-frame">
+        <!-- z-scene: sky, observatory, terraces -->
+        <div class="hero-plane hero-plane--scene" aria-hidden="true">
+          <div class="hero-drift hero-drift--scene">
+            <svg
+              class="hero-svg"
+              viewBox="0 0 1600 900"
+              preserveAspectRatio="xMidYMid slice"
+              focusable="false"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="hero-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#F3F1EB" />
+                  <stop offset="0.55" stop-color="#E9E6DE" />
+                  <stop offset="1" stop-color="#DDD7CB" />
+                </linearGradient>
+                <linearGradient id="hero-stone" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#EDE8DE" />
+                  <stop offset="0.48" stop-color="#DDD6C9" />
+                  <stop offset="1" stop-color="#BDB5A5" />
+                </linearGradient>
+                <linearGradient id="hero-cliff" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#DBD5C8" />
+                  <stop offset="1" stop-color="#C7C0B0" />
+                </linearGradient>
+                <linearGradient id="hero-horizon" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#ECEBE7" stop-opacity="0" />
+                  <stop offset="0.6" stop-color="#ECEBE7" stop-opacity="0" />
+                  <stop offset="1" stop-color="#DCD6CA" stop-opacity="0.78" />
+                </linearGradient>
+                <pattern id="hero-grain" width="5" height="5" patternUnits="userSpaceOnUse">
+                  <circle cx="1" cy="1" r="0.55" fill="#171717" fill-opacity="0.055" />
+                  <circle cx="3.6" cy="3.2" r="0.4" fill="#171717" fill-opacity="0.04" />
+                </pattern>
+              </defs>
+
+              <rect width="1600" height="900" fill="url(#hero-sky)" />
+
+              <!-- astrolabe sun -->
+              <g>
+                <circle cx="1236" cy="352" r="246" fill="none" stroke="#171717" stroke-opacity="0.1" stroke-width="1" stroke-dasharray="2 9" />
+                <circle cx="1236" cy="352" r="212" fill="none" stroke="#171717" stroke-opacity="0.18" stroke-width="1" />
+                <circle cx="1236" cy="352" r="172" fill="#C93D1F" fill-opacity="0.93" />
+                <circle cx="1236" cy="352" r="132" fill="none" stroke="#ECEBE7" stroke-opacity="0.34" stroke-width="1" />
+                <line x1="1024" y1="352" x2="1448" y2="352" stroke="#171717" stroke-opacity="0.14" stroke-width="1" />
+                <line x1="1236" y1="140" x2="1236" y2="564" stroke="#171717" stroke-opacity="0.1" stroke-width="1" />
+              </g>
+
+              <!-- ruled sky marks, kept right-heavy so the left stays a calm copy pocket -->
+              <g stroke="#171717" stroke-opacity="0.11" stroke-width="1">
+                <path d="M846 150 H1210" />
+                <path d="M900 166 H1288" />
+                <path d="M970 182 H1252" />
+                <path d="M780 200 H1120" />
+                <path d="M1080 116 H1336" />
+                <path d="M1186 92 H1372" />
+              </g>
+
+              <!-- far ridges -->
+              <path
+                d="M0 612 C 170 590 300 622 458 604 C 640 583 760 612 934 590 C 1110 568 1250 590 1420 572 C 1500 564 1560 572 1600 566 L1600 900 L0 900 Z"
+                fill="#E4E0D6"
+              />
+              <path
+                d="M0 612 C 170 590 300 622 458 604 C 640 583 760 612 934 590 C 1110 568 1250 590 1420 572 C 1500 564 1560 572 1600 566"
+                fill="none"
+                stroke="#171717"
+                stroke-opacity="0.22"
+                stroke-width="1.2"
+              />
+              <g fill="none" stroke="#171717" stroke-opacity="0.11" stroke-width="1">
+                <path d="M0 636 C 170 616 310 644 470 628 C 650 608 770 634 944 614 C 1120 592 1260 612 1430 596 C 1510 588 1566 594 1600 590" />
+                <path d="M0 660 C 180 642 320 666 480 652 C 660 634 780 656 952 638 C 1128 618 1268 636 1436 622 C 1512 616 1570 620 1600 618" />
+              </g>
+
+              <!-- ridge line + distant plateau -->
+              <path
+                d="M0 690 C 200 672 360 700 560 686 C 760 672 900 692 1086 664 L1086 900 L0 900 Z"
+                fill="#DCD6CA"
+              />
+              <path
+                d="M0 690 C 200 672 360 700 560 686 C 760 672 900 692 1086 664"
+                fill="none"
+                stroke="#171717"
+                stroke-opacity="0.26"
+                stroke-width="1.2"
+              />
+
+              <!-- observatory cliff / plateau -->
+              <path
+                d="M990 690 L1088 652 L1468 652 L1600 690 L1600 780 L990 780 Z"
+                fill="url(#hero-cliff)"
+              />
+              <path
+                d="M990 690 L1088 652 L1468 652 L1600 690"
+                fill="none"
+                stroke="#171717"
+                stroke-opacity="0.42"
+                stroke-width="1.6"
+              />
+              <g stroke="#171717" stroke-opacity="0.2" stroke-width="1">
+                <path d="M1006 690 L1010 738" />
+                <path d="M1044 675 L1048 754" />
+                <path d="M1310 652 L1310 728" />
+                <path d="M1352 652 L1352 740" />
+                <path d="M1400 652 L1400 748" />
+                <path d="M1448 652 L1448 736" />
+                <path d="M1520 668 L1520 760" />
+              </g>
+
+              <!-- terraces -->
+              <g>
+                <path
+                  d="M0 742 C 170 716 320 748 492 728 C 660 708 780 742 938 718 L990 690 L990 900 L0 900 Z"
+                  fill="#E6E1D7"
+                />
+                <path
+                  d="M0 742 C 170 716 320 748 492 728 C 660 708 780 742 938 718 L990 690"
+                  fill="none"
+                  stroke="#171717"
+                  stroke-opacity="0.3"
+                  stroke-width="1.3"
+                />
+                <path
+                  d="M0 776 C 180 748 340 784 520 762 C 690 742 820 776 996 746 L996 900 L0 900 Z"
+                  fill="#DED8CC"
+                />
+                <path
+                  d="M0 776 C 180 748 340 784 520 762 C 690 742 820 776 996 746"
+                  fill="none"
+                  stroke="#171717"
+                  stroke-opacity="0.26"
+                  stroke-width="1.2"
+                />
+                <g fill="none" stroke="#171717" stroke-opacity="0.15" stroke-width="1">
+                  <path d="M0 708 C 190 684 350 714 530 696 C 740 676 860 706 1000 682" />
+                  <path d="M0 806 C 190 780 350 812 530 792 C 710 772 840 800 1010 774 C 1180 748 1340 772 1490 752 C 1540 744 1576 748 1600 744" />
+                  <path d="M0 834 C 200 810 360 840 540 822 C 720 804 860 828 1020 804 C 1200 778 1360 800 1500 782 C 1550 776 1580 780 1600 776" />
+                  <path d="M0 862 C 220 840 380 868 560 852 C 740 834 880 858 1040 836 C 1220 812 1380 832 1520 816 C 1560 812 1584 814 1600 810" />
+                </g>
+              </g>
+
+              <!-- vermilion survey line across the terraces to the observatory door -->
+              <g fill="none">
+                <path
+                  d="M24 872 C 190 838 292 760 474 786 C 660 812 812 742 986 718 C 1094 704 1152 674 1192 654"
+                  stroke="#C93D1F"
+                  stroke-width="2.6"
+                  stroke-opacity="0.92"
+                />
+                <path
+                  d="M24 884 C 190 850 292 772 474 798 C 660 824 812 754 986 730"
+                  stroke="#C93D1F"
+                  stroke-width="1"
+                  stroke-opacity="0.4"
+                  stroke-dasharray="3 7"
+                />
+              </g>
+              <g>
+                <circle cx="474" cy="786" r="5.5" fill="#ECEBE7" stroke="#C93D1F" stroke-width="2" />
+                <circle cx="986" cy="718" r="5.5" fill="#ECEBE7" stroke="#C93D1F" stroke-width="2" />
+                <circle cx="1150" cy="672" r="4" fill="#C93D1F" />
+              </g>
+
+              <!-- observatory tower -->
+              <g>
+                <ellipse cx="1320" cy="664" rx="150" ry="12" fill="#171717" fill-opacity="0.13" />
+
+                <!-- windows -->
+                <g fill="#171717" fill-opacity="0.82">
+                  <path d="M1180 444 v38 a14 14 0 0 1 28 0 v-38 z" />
+                  <path d="M1180 534 v38 a14 14 0 0 1 28 0 v-38 z" />
+                  <path d="M1180 608 v30 h28 v-30 z" />
+                </g>
+                <g fill="none" stroke="#ECEBE7" stroke-opacity="0.35" stroke-width="1">
+                  <path d="M1180 462 h28" />
+                  <path d="M1180 552 h28" />
+                </g>
+
+                <!-- tower body -->
+                <path
+                  d="M1126 654 L1150 292 L1230 292 L1262 654 Z"
+                  fill="url(#hero-stone)"
+                  stroke="#171717"
+                  stroke-opacity="0.55"
+                  stroke-width="2"
+                />
+                <!-- stone joints -->
+                <g stroke="#171717" stroke-opacity="0.18" stroke-width="1">
+                  <path d="M1134 598 H1258" />
+                  <path d="M1138 524 H1252" />
+                  <path d="M1142 450 H1246" />
+                  <path d="M1146 382 H1240" />
+                  <path d="M1150 318 H1236" />
+                  <path d="M1168 318 L1160 654" />
+                  <path d="M1212 318 L1226 654" />
+                </g>
+                <!-- cornice -->
+                <rect x="1138" y="275" width="104" height="17" fill="#171717" fill-opacity="0.9" />
+                <rect x="1150" y="262" width="80" height="13" fill="#171717" fill-opacity="0.72" />
+
+                <!-- armillary pedestal -->
+                <path d="M1184 262 L1180 242 H1200 L1196 262 Z" fill="#171717" fill-opacity="0.82" />
+                <rect x="1182" y="230" width="16" height="13" fill="#171717" fill-opacity="0.82" />
+
+                <!-- armillary sphere -->
+                <g transform="translate(1190 148)">
+                  <circle r="100" fill="none" stroke="#171717" stroke-opacity="0.3" stroke-width="1" />
+                  <circle r="89" fill="none" stroke="#171717" stroke-opacity="0.55" stroke-width="2" />
+                  <circle
+                    r="97"
+                    fill="none"
+                    stroke="#171717"
+                    stroke-opacity="0.38"
+                    stroke-width="8"
+                    pathLength="180"
+                    stroke-dasharray="0.45 2.55"
+                  />
+                  <ellipse rx="89" ry="30" fill="none" stroke="#C93D1F" stroke-width="2.4" transform="rotate(-24)" />
+                  <ellipse rx="74" ry="22" fill="none" stroke="#171717" stroke-opacity="0.6" stroke-width="1.5" transform="rotate(58)" />
+                  <ellipse rx="89" ry="16" fill="none" stroke="#171717" stroke-opacity="0.45" stroke-width="1.3" transform="rotate(96)" />
+                  <ellipse rx="27" ry="89" fill="none" stroke="#171717" stroke-opacity="0.55" stroke-width="1.5" />
+                  <line x1="-64" y1="-64" x2="64" y2="64" stroke="#171717" stroke-opacity="0.65" stroke-width="1.8" />
+                  <circle r="7" fill="#171717" />
+                  <circle r="2.6" fill="#ECEBE7" />
+                  <circle cx="64" cy="64" r="3.6" fill="#C93D1F" />
+                  <circle cx="-64" cy="-64" r="3.6" fill="#C93D1F" />
+                </g>
+              </g>
+
+              <!-- low annex building -->
+              <g>
+                <path d="M960 654 H1096 V690 H960 Z" fill="#D3CCBE" stroke="#171717" stroke-opacity="0.45" stroke-width="1.5" />
+                <path d="M950 654 L1028 632 L1106 654 Z" fill="#171717" fill-opacity="0.82" />
+                <path d="M1020 690 v-22 a8 8 0 0 1 16 0 v22 z" fill="#171717" fill-opacity="0.76" />
+                <g stroke="#171717" stroke-opacity="0.2" stroke-width="1">
+                  <path d="M988 658 v32" />
+                  <path d="M1068 658 v32" />
+                </g>
+              </g>
+
+              <!-- soft horizon warmth -->
+              <rect x="0" y="420" width="1600" height="230" fill="url(#hero-horizon)" />
+
+              <!-- paper tooth -->
+              <rect width="1600" height="900" fill="url(#hero-grain)" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- The title sits inside the stack, behind the near plane. -->
+        <div class="hero-copy">
+          <div class="hero-drift hero-drift--copy">
+            <h1 class="hero-title font-display">
+              <span class="hero-title-line">Systems,</span>
+              <span class="hero-title-line hero-title-line--serif">made <em>legible</em><span class="hero-period">.</span></span>
+            </h1>
+
+            <p class="hero-lede font-text">
+              Software engineer working across machine learning, data infrastructure, and interface.
+              I build the maps, graphs, and instruments that show what a complex system is actually
+              doing.
+            </p>
+
+            <div class="hero-actions">
+              <a href="#index" class="press btn-primary">
+                Open the index
+              </a>
+              <a href="#work" class="press btn-ghost">
+                Read selected work
+              </a>
+            </div>
+
+            <dl class="hero-meta font-display">
+              <div>
+                <dt class="sr-only">Role</dt>
+                <dd>Mahi Nigam · Systems engineer</dd>
+              </div>
+              <div>
+                <dt class="sr-only">Coverage</dt>
+                <dd>Twelve systems · Four domains · Five live</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <!-- z-mid: dark foreground ridge -->
+        <div class="hero-plane hero-plane--mid" aria-hidden="true">
+          <div class="hero-drift hero-drift--mid">
+            <svg
+              class="hero-svg"
+              viewBox="0 0 1600 900"
+              preserveAspectRatio="xMidYMid slice"
+              focusable="false"
+              aria-hidden="true"
+            >
+              <path
+                d="M0 900 V838 C 96 804 176 796 262 820 C 366 850 430 868 552 858 C 710 844 832 818 990 830 C 1132 840 1250 866 1404 834 C 1502 816 1562 802 1600 790 V900 Z"
+                fill="#171717"
+              />
+              <g fill="none" stroke="#ECEBE7" stroke-opacity="0.3" stroke-width="1">
+                <path d="M0 842 C 96 810 180 800 270 822 C 380 850 440 870 560 860 C 720 846 840 818 994 830 C 1136 840 1250 866 1400 834 C 1500 814 1562 798 1600 786" />
+                <path d="M0 868 C 110 838 196 828 288 846 C 398 868 458 888 578 878 C 736 864 850 842 1002 852 C 1144 862 1254 882 1400 856 C 1502 838 1564 822 1600 812" />
+              </g>
+              <!-- survey stakes on the ridge -->
+              <g>
+                <line x1="262" y1="820" x2="258" y2="766" stroke="#171717" stroke-width="2.4" />
+                <path d="M258 766 L282 774 L258 782 Z" fill="#C93D1F" />
+                <line x1="990" y1="830" x2="990" y2="770" stroke="#171717" stroke-width="2.4" />
+                <path d="M990 770 L1020 779 L990 788 Z" fill="#C93D1F" />
+                <circle cx="262" cy="822" r="4" fill="#ECEBE7" />
+                <circle cx="990" cy="830" r="4" fill="#ECEBE7" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- z-near: astrolabe arc and map-fold corner, anchored to the frame edges -->
+        <div class="hero-plane hero-plane--near" aria-hidden="true">
+          <div class="hero-drift hero-drift--near">
+            <svg
+              class="hero-svg"
+              viewBox="0 0 1600 900"
+              preserveAspectRatio="xMidYMid slice"
+              focusable="false"
+              aria-hidden="true"
+            >
+              <g fill="none">
+                <circle cx="1700" cy="-80" r="760" stroke="#171717" stroke-opacity="0.96" stroke-width="60" />
+                <circle cx="1700" cy="-80" r="794" stroke="#171717" stroke-opacity="0.5" stroke-width="1.5" />
+                <circle cx="1700" cy="-80" r="722" stroke="#171717" stroke-opacity="0.5" stroke-width="1.5" />
+                <circle
+                  cx="1700"
+                  cy="-80"
+                  r="760"
+                  stroke="#ECEBE7"
+                  stroke-opacity="0.24"
+                  stroke-width="52"
+                  pathLength="240"
+                  stroke-dasharray="0.5 3.5"
+                />
+                <circle cx="1700" cy="-80" r="832" stroke="#C93D1F" stroke-opacity="0.85" stroke-width="2" stroke-dasharray="4 10" />
+              </g>
+              <circle cx="928" cy="44" r="8" fill="#C93D1F" />
+
+              <!-- plumb line -->
+              <g>
+                <line x1="884" y1="0" x2="884" y2="150" stroke="#171717" stroke-opacity="0.45" stroke-width="1.4" />
+                <path d="M884 150 L893 170 L884 190 L875 170 Z" fill="#171717" />
+              </g>
+
+              <!-- map-fold corner, bottom left -->
+              <g>
+                <path
+                  d="M0 772 C 62 796 118 838 160 876 C 190 900 260 900 330 900 H0 Z"
+                  fill="#171717"
+                />
+                <g fill="none" stroke="#ECEBE7" stroke-opacity="0.34" stroke-width="1.2">
+                  <path d="M0 796 C 52 818 100 852 136 884 C 156 900 196 900 240 900" />
+                  <path d="M0 822 C 40 842 78 870 106 892 C 118 900 142 900 166 900" />
+                </g>
+                <path d="M0 772 C 62 796 118 838 160 876" fill="none" stroke="#C93D1F" stroke-width="2.4" stroke-opacity="0.9" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]')
+  if (hero) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
+
+    // Subtle opposing drift for fine pointers only, rAF-throttled.
+    let px = 0
+    let py = 0
+    let targetX = 0
+    let targetY = 0
+    let raf = 0
+
+    const tick = () => {
+      raf = 0
+      px += (targetX - px) * 0.14
+      py += (targetY - py) * 0.14
+      hero.style.setProperty('--px', px.toFixed(4))
+      hero.style.setProperty('--py', py.toFixed(4))
+      if (Math.abs(targetX - px) > 0.002 || Math.abs(targetY - py) > 0.002) {
+        raf = window.requestAnimationFrame(tick)
+      }
+    }
+
+    const onMove = (event: PointerEvent) => {
+      const rect = hero.getBoundingClientRect()
+      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 2
+      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 2
+      if (!raf) raf = window.requestAnimationFrame(tick)
+    }
+
+    const enablePointer = () => {
+      if (reduce.matches || !fine.matches) {
+        window.removeEventListener('pointermove', onMove)
+        hero.style.setProperty('--px', '0')
+        hero.style.setProperty('--py', '0')
+        return
+      }
+      window.addEventListener('pointermove', onMove, { passive: true })
+    }
+
+    enablePointer()
+    reduce.addEventListener?.('change', enablePointer)
+    fine.addEventListener?.('change', enablePointer)
+
+    // Intro handoff: obscure the cover while the lens plays, then reveal.
+    const setStage = (stage: string) => {
+      hero.dataset.heroStage = stage
+    }
+    document.addEventListener('bondintro:primed', () => setStage('primed'))
+    document.addEventListener('bondintro:revealstart', () => setStage('revealed'))
+  }
+</script>

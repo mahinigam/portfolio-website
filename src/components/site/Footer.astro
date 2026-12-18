@@ -1,0 +1,55 @@
+---
+const { showReplay = false } = Astro.props
+const year = new Date().getFullYear()
+const links = [
+  { label: 'GitHub', href: 'https://github.com/mahinigam', external: true },
+  { label: 'LinkedIn', href: 'https://linkedin.com/in/mahinigam', external: true },
+  { label: 'Email', href: 'mailto:i.mahinigam@gmail.com', external: false },
+]
+---
+
+<footer class="site-footer">
+  <div class="page-shell py-12 md:py-16">
+    <p class="footer-wordmark font-display">
+      Mahi Nigam
+    </p>
+
+    <div class="mt-8 flex flex-col gap-5 border-t border-line pt-6 md:flex-row md:items-center md:justify-between">
+      <p class="max-w-xl font-display text-[12px] leading-6 text-muted">
+        © {year} Mahi Nigam. All systems described are real; the diagrams
+        are drawn from their data.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {links.map((link) => (
+          <a
+            href={link.href}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noreferrer' : undefined}
+            class="press inline-flex items-center gap-1.5 font-display text-[13px] font-medium text-muted hover:text-ink"
+          >
+            {link.label}
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M7 17 17 7M9 7h8v8" />
+            </svg>
+          </a>
+        ))}
+        {showReplay && (
+          <button
+            type="button"
+            data-replay-intro
+            data-testid="bond-intro-replay"
+            title="Replay cinematic intro with audio"
+            class="press hidden items-center gap-1.5 rounded-full border border-current/20 px-3 py-1.5 font-display text-[12px] font-medium uppercase tracking-wider opacity-75 hover:opacity-100 md:inline-flex"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>028 Intro</span>
+          </button>
+        )}
+      </div>
+    </div>
+  </div>
+</footer>
