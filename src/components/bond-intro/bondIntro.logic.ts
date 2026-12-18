@@ -5,6 +5,7 @@ export interface IntroGateEnvironment {
   prefersReducedMotion: boolean;
   searchQuery: string;
   hasSeenInSession: boolean;
+  isMobile?: boolean;
   forceReplay?: boolean;
 }
 
@@ -15,6 +16,7 @@ export interface IntroGateDecision {
     | 'forced_replay'
     | 'reduced_motion'
     | 'query_bypass'
+    | 'mobile_device'
     | 'already_seen_in_session';
 }
 
@@ -52,9 +54,19 @@ export function shouldSkipFromQuery(searchQuery: string): boolean {
   return val === '1' || val === 'true' || val === '';
 }
 
+export const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
+
+export function isMobileViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
 export function evaluateIntroGate(
   env: IntroGateEnvironment,
-  config: Pick<BondIntroConfig, 'playOncePerSession'>
+  config: Pick<BondIntroConfig, 'playOncePerSession'> &
+    Partial<Pick<BondIntroConfig, 'disableOnMobile'>>
 ): IntroGateDecision {
   if (env.forceReplay) {
     return { shouldPlay: true, reason: 'forced_replay' };
@@ -64,6 +76,9 @@ export function evaluateIntroGate(
   }
   if (shouldSkipFromQuery(env.searchQuery)) {
     return { shouldPlay: false, reason: 'query_bypass' };
+  }
+  if (config.disableOnMobile && env.isMobile) {
+    return { shouldPlay: false, reason: 'mobile_device' };
   }
   if (config.playOncePerSession && env.hasSeenInSession) {
     return { shouldPlay: false, reason: 'already_seen_in_session' };

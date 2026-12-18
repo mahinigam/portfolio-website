@@ -107,6 +107,46 @@ test('evaluateIntroGate enforces replay, reduced motion, query bypass, and sessi
     ),
     { shouldPlay: true, reason: 'play' },
   )
+
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: false,
+        searchQuery: '',
+        hasSeenInSession: false,
+        isMobile: true,
+      },
+      { playOncePerSession: true, disableOnMobile: true },
+    ),
+    { shouldPlay: false, reason: 'mobile_device' },
+  )
+
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: false,
+        searchQuery: '',
+        hasSeenInSession: false,
+        isMobile: true,
+      },
+      { playOncePerSession: true, disableOnMobile: false },
+    ),
+    { shouldPlay: true, reason: 'play' },
+  )
+
+  assert.deepEqual(
+    evaluateIntroGate(
+      {
+        prefersReducedMotion: false,
+        searchQuery: '',
+        hasSeenInSession: false,
+        isMobile: true,
+        forceReplay: true,
+      },
+      { playOncePerSession: true, disableOnMobile: true },
+    ),
+    { shouldPlay: true, reason: 'forced_replay' },
+  )
 })
 
 test('shouldSkipFromQuery detects skipIntro and noIntro flags', () => {

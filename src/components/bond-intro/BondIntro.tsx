@@ -10,7 +10,11 @@ import {
 import { RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import type { BondIntroConfig } from './bondIntro.config';
 import type { DeepPartial } from './bondIntro.logic';
-import { evaluateIntroGate, mergeBondConfig } from './bondIntro.logic';
+import {
+  evaluateIntroGate,
+  isMobileViewport,
+  mergeBondConfig,
+} from './bondIntro.logic';
 import type { BondCinemaStageHandle } from './BondCinemaStage';
 
 // Three.js and the WebGL barrel only load when the intro actually plays, so
@@ -52,6 +56,7 @@ export function BondIntro({
         prefersReducedMotion,
         searchQuery: window.location.search,
         hasSeenInSession,
+        isMobile: isMobileViewport(),
         forceReplay: replayKey > 0,
       },
       mergedConfig
@@ -278,7 +283,7 @@ export function BondIntroReplayButton({
       onClick={onReplay}
       data-testid="bond-intro-replay"
       title="Replay cinematic intro with audio"
-      className={`inline-flex items-center gap-1.5 rounded-full border border-current/20 px-3 py-1.5 text-xs font-medium tracking-wider uppercase opacity-75 transition hover:opacity-100 ${className}`}
+      className={`hidden md:inline-flex items-center gap-1.5 rounded-full border border-current/20 px-3 py-1.5 text-xs font-medium tracking-wider uppercase opacity-75 transition hover:opacity-100 ${className}`}
     >
       <RotateCcw className="h-3.5 w-3.5" />
       <span>028 Intro</span>

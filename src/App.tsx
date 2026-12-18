@@ -3,7 +3,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { BondIntro } from './components/bond-intro/BondIntro'
 import { DEFAULT_BOND_INTRO_CONFIG } from './components/bond-intro/bondIntro.config'
-import { evaluateIntroGate } from './components/bond-intro/bondIntro.logic'
+import { evaluateIntroGate, isMobileViewport } from './components/bond-intro/bondIntro.logic'
 import Footer from './components/Footer'
 import Nav from './components/Nav'
 import {
@@ -31,6 +31,7 @@ function shouldPlayIntroOnMount(): boolean {
       prefersReducedMotion,
       searchQuery: window.location.search,
       hasSeenInSession,
+      isMobile: isMobileViewport(),
     },
     DEFAULT_BOND_INTRO_CONFIG,
   ).shouldPlay

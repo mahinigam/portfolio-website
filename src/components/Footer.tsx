@@ -41,7 +41,7 @@ export default function Footer({ onReplayIntro }: FooterProps) {
             {onReplayIntro && (
               <BondIntroReplayButton
                 onReplay={onReplayIntro}
-                className="press inline-flex items-center gap-1.5 font-display text-[13px] font-medium text-muted hover:text-ink"
+                className="press items-center gap-1.5 font-display text-[13px] font-medium text-muted hover:text-ink"
               />
             )}
           </div>

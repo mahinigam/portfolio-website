@@ -35,4 +35,13 @@ test.describe('BondIntro', () => {
     await expect(page.getByTestId('bond-intro-overlay')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
+
+  test('bypasses intro and hides replay button on mobile viewports', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+
+    await expect(page.getByTestId('bond-intro-overlay')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByTestId('bond-intro-replay')).toBeHidden()
+  })
 })

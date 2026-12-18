@@ -35,6 +35,8 @@ export interface BondIntroConfig {
   timing: BondIntroTiming;
   /** Play only once per browser tab session via sessionStorage. */
   playOncePerSession: boolean;
+  /** Skip the intro automatically on mobile viewports (< 768px). */
+  disableOnMobile: boolean;
   /** Storage key used when playOncePerSession is enabled. */
   sessionStorageKey: string;
   /** Enable procedural Web Audio cinema SFX and soundtrack (gracefully respects browser autoplay policy). */
@@ -67,6 +69,7 @@ export const DEFAULT_BOND_INTRO_CONFIG: BondIntroConfig = {
     zoomDurationSec: 1.5,
   },
   playOncePerSession: true,
+  disableOnMobile: true,
   sessionStorageKey: 'portfolio_bond_intro_seen_v1',
   enableAudio: true,
   audioSrc: '/audio/bond-intro.mp3',
