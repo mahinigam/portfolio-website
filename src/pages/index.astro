@@ -240,13 +240,16 @@ const arrowUpRight = 'M7 17 17 7M9 7h8v8'
               <button
                 type="button"
                 data-copy-button
+                data-magnetic
                 class="press inline-flex items-center gap-1.5 border border-line px-3 py-1.5 font-display text-[12px] font-medium text-muted hover:border-line-strong hover:text-ink"
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <rect x="9" y="9" width="11" height="11" rx="1.5" />
-                  <path d="M5 15V5a1 1 0 0 1 1-1h10" />
-                </svg>
-                <span data-copy-label>Copy</span>
+                <span data-magnetic-inner>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="9" y="9" width="11" height="11" rx="1.5" />
+                    <path d="M5 15V5a1 1 0 0 1 1-1h10" />
+                  </svg>
+                  <span data-copy-label>Copy</span>
+                </span>
               </button>
               <span aria-live="polite" class="sr-only" data-copy-live></span>
             </div>

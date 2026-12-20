@@ -34,6 +34,11 @@ async function loadIntro() {
   return mod.mountBondIntro
 }
 
+function clearCurtain(curtain: HTMLElement | null) {
+  if (curtain?.isConnected) curtain.remove()
+  document.dispatchEvent(new CustomEvent('bondintro:revealstart'))
+}
+
 if (shouldPlayOnMount()) {
   // Cover the page immediately so the hero never flashes before the lens mounts.
   const curtain = document.createElement('div')
@@ -44,13 +49,21 @@ if (shouldPlayOnMount()) {
   document.body.appendChild(curtain)
   document.dispatchEvent(new CustomEvent('bondintro:primed'))
 
-  void loadIntro().then((mount) => {
-    mount({ replay: false })
-  })
+  void loadIntro()
+    .then((mount) => {
+      mount({ replay: false })
+    })
+    .catch(() => {
+      clearCurtain(curtain)
+    })
 }
 
 document.addEventListener('click', (event) => {
   const target = event.target instanceof Element ? event.target.closest('[data-replay-intro]') : null
   if (!target) return
-  void loadIntro().then((mount) => mount({ replay: true }))
+  void loadIntro()
+    .then((mount) => mount({ replay: true }))
+    .catch(() => {
+      clearCurtain(document.getElementById('intro-curtain'))
+    })
 })

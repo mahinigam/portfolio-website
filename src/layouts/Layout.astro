@@ -144,6 +144,8 @@ const ogImage = `${site}/og-image.jpg?v=3.3.0`
     )}
 
     <script>
+      import { initMagneticButtons } from '../scripts/magnetic'
+      initMagneticButtons()
 
       // Reveal-on-scroll: one observer per page, transform + opacity only.
       const reveals = Array.from(document.querySelectorAll<HTMLElement>('.reveal'))
