@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" fill="#171717" />
+  <rect x="49" y="49" width="7" height="7" fill="#C93D1F" />
+  <text
+    x="30"
+    y="40"
+    text-anchor="middle"
+    fill="#ECEBE7"
+    font-family="ui-sans-serif, system-ui, -apple-system, sans-serif"
+    font-size="26"
+    font-weight="700"
+    letter-spacing="-1.5"
+  >MN</text>
+</svg>

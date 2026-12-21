@@ -1,5 +1,4 @@
 ---
-const { showReplay = false } = Astro.props
 const year = new Date().getFullYear()
 const links = [
   { label: 'GitHub', href: 'https://github.com/mahinigam', external: true },
@@ -34,24 +33,6 @@ const links = [
             </svg>
           </a>
         ))}
-        {showReplay && (
-          <button
-            type="button"
-            data-replay-intro
-            data-magnetic
-            data-testid="bond-intro-replay"
-            title="Replay cinematic intro with audio"
-            class="press hidden items-center gap-1.5 rounded-full border border-current/20 px-3 py-1.5 font-display text-[12px] font-medium uppercase tracking-wider opacity-75 hover:opacity-100 md:inline-flex"
-          >
-            <span data-magnetic-inner>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
-              <span>028 Intro</span>
-            </span>
-          </button>
-        )}
       </div>
     </div>
   </div>
