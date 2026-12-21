@@ -199,7 +199,8 @@ a {
   width: 100%;
   max-width: 1440px;
   margin-inline: auto;
-  padding-inline: max(clamp(20px, 4vw, 64px), env(safe-area-inset-left));
+  padding-left: max(clamp(20px, 4vw, 64px), env(safe-area-inset-left));
+  padding-right: max(clamp(20px, 4vw, 64px), env(safe-area-inset-right));
 }
 
 .measure {
@@ -546,6 +547,7 @@ a {
   font-size: clamp(1.05rem, 1.35vw, 1.25rem);
   line-height: 1.72;
   color: var(--muted);
+  text-wrap: pretty;
 }
 
 .hero-actions {
@@ -569,34 +571,38 @@ a {
   color: var(--muted);
 }
 
-/* Cover handoff while the intro lens plays. */
-[data-hero-stage='primed'] .hero-copy .hero-title,
-[data-hero-stage='primed'] .hero-copy .hero-lede,
-[data-hero-stage='primed'] .hero-copy .hero-actions,
-[data-hero-stage='primed'] .hero-copy .hero-meta {
-  opacity: 0.2;
-  transform: translateY(16px);
-}
-
-[data-hero-stage='revealed'] .hero-copy .hero-title,
-[data-hero-stage='revealed'] .hero-copy .hero-lede,
-[data-hero-stage='revealed'] .hero-copy .hero-actions,
-[data-hero-stage='revealed'] .hero-copy .hero-meta {
+.hero-scroll {
+  position: absolute;
+  right: max(clamp(20px, 4vw, 64px), env(safe-area-inset-right));
+  bottom: clamp(1.5rem, 3.8svh, 2.5rem);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--bg) 32%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   transition:
-    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 1000ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
 }
 
-[data-hero-stage='revealed'] .hero-copy .hero-lede {
-  transition-delay: 80ms;
-}
-
-[data-hero-stage='revealed'] .hero-copy .hero-actions {
-  transition-delay: 150ms;
-}
-
-[data-hero-stage='revealed'] .hero-copy .hero-meta {
-  transition-delay: 220ms;
+@media (hover: hover) {
+  .hero-scroll:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    transform: translateY(2px);
+  }
 }
 
 @keyframes hero-scene-zoom {
@@ -641,7 +647,22 @@ a {
   }
 }
 
-@supports (animation-timeline: scroll()) {
+@keyframes hero-scroll-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  28% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+}
+
+@supports ((animation-timeline: scroll()) and (animation-range: entry)) {
   .hero-track {
     height: 178svh;
   }
@@ -673,6 +694,12 @@ a {
     animation: hero-near-out linear both;
     animation-timeline: scroll(root block);
     animation-range: 0 78svh;
+  }
+
+  .hero-scroll {
+    animation: hero-scroll-out linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 40svh;
   }
 }
 
@@ -1042,7 +1069,9 @@ a {
   }
 
   .hero-plane--mid,
-  .hero-plane--near {
+  .hero-plane--near,
+  .hero-copy-pocket,
+  .hero-scroll {
     display: none;
   }
 
@@ -1050,13 +1079,13 @@ a {
     position: relative;
     inset: auto;
     z-index: 2;
-    margin-top: 39svh;
-    padding-top: 2.5rem;
+    margin-top: 42svh;
+    padding-top: 2.75rem;
     background: linear-gradient(
       to bottom,
       rgba(236, 235, 231, 0) 0%,
-      rgba(236, 235, 231, 0.9) 14%,
-      var(--bg) 34%,
+      rgba(236, 235, 231, 0.92) 18%,
+      var(--bg) 36%,
       var(--bg) 100%
     );
     transform: none;
@@ -1118,18 +1147,11 @@ a {
     transform: none;
   }
 
-  [data-hero-stage='primed'] .hero-copy .hero-title,
-  [data-hero-stage='primed'] .hero-copy .hero-lede,
-  [data-hero-stage='primed'] .hero-copy .hero-actions,
-  [data-hero-stage='primed'] .hero-copy .hero-meta {
-    opacity: 1;
-    transform: none;
-  }
-
   .hero-drift--scene,
   .hero-drift--copy,
   .hero-drift--mid,
-  .hero-drift--near {
+  .hero-drift--near,
+  .hero-scroll {
     animation: none !important;
   }
 

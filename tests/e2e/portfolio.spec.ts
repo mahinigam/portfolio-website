@@ -10,12 +10,6 @@ function collectErrors(page: Page) {
 }
 
 test.describe('Portfolio', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      window.sessionStorage.setItem('portfolio_bond_intro_seen_v1', '1')
-    })
-  })
-
   test('defaults to atlas mode even under dark color scheme', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/')
@@ -43,7 +37,7 @@ test.describe('Portfolio', () => {
     })
 
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/?skipIntro=true')
+    await page.goto('/')
     await expect(page).toHaveTitle(/Mahi Nigam/)
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'atlas')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('legible')

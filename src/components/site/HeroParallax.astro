@@ -4,7 +4,7 @@
 // push through the observatory; fine pointers add a gentle opposing drift.
 ---
 
-<section class="hero" id="top" data-hero data-hero-stage="revealed" aria-label="Cover">
+<section class="hero" id="top" data-hero aria-label="Cover">
   <div class="hero-track">
     <div class="hero-sticky">
       <div class="hero-frame">
@@ -249,8 +249,8 @@
                 </g>
               </g>
 
-              <!-- soft horizon warmth -->
-              <rect x="0" y="420" width="1600" height="230" fill="url(#hero-horizon)" />
+              <!-- soft left copy pocket so terrace contours never strike through the lede or metadata -->
+              <rect x="0" y="0" width="900" height="900" fill="url(#hero-copy-pocket)" class="hero-copy-pocket" />
 
               <!-- paper tooth -->
               <rect width="1600" height="900" fill="url(#hero-grain)" />
@@ -374,6 +374,12 @@
             </svg>
           </div>
         </div>
+        <a href="#work" class="hero-scroll font-display" aria-label="Scroll to selected work">
+          <span>Scroll</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
+        </a>
       </div>
     </div>
   </div>
@@ -423,12 +429,5 @@
     enablePointer()
     reduce.addEventListener?.('change', enablePointer)
     fine.addEventListener?.('change', enablePointer)
-
-    // Intro handoff: obscure the cover while the lens plays, then reveal.
-    const setStage = (stage: string) => {
-      hero.dataset.heroStage = stage
-    }
-    document.addEventListener('bondintro:primed', () => setStage('primed'))
-    document.addEventListener('bondintro:revealstart', () => setStage('revealed'))
   }
 </script>

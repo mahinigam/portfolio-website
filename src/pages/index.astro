@@ -14,7 +14,7 @@ import { method } from '../data/method'
 const arrowUpRight = 'M7 17 17 7M9 7h8v8'
 ---
 
-<Layout path="/" intro={true}>
+<Layout path="/">
   <Header />
 
   <main id="main">
@@ -284,30 +284,10 @@ const arrowUpRight = 'M7 17 17 7M9 7h8v8'
     </section>
   </main>
 
-  <Footer showReplay={true} />
+  <Footer />
 </Layout>
 
 <script>
-  // Reveal-on-scroll: one observer for the whole page, transform + opacity only.
-  const reveals = Array.from(document.querySelectorAll<HTMLElement>('.reveal'))
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduce || !('IntersectionObserver' in window)) {
-    reveals.forEach((el) => el.classList.add('is-shown'))
-  } else {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-shown')
-            io.unobserve(entry.target)
-          }
-        }
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -4% 0px' },
-    )
-    reveals.forEach((el) => io.observe(el))
-  }
-
   // Index filter — toggles visibility without re-rendering any SVG.
   const filterGroup = document.querySelector<HTMLElement>('[data-filter-group]')
   if (filterGroup) {

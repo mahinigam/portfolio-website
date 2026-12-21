@@ -12,7 +12,7 @@ test.describe('Magnetic buttons', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/?skipIntro=true', { waitUntil: 'networkidle' })
+    await page.goto('/', { waitUntil: 'networkidle' })
 
     const cta = page.locator('[data-magnetic].btn-primary', { hasText: 'Open the index' })
     await expect(cta).toBeVisible()
@@ -88,7 +88,7 @@ test.describe('Magnetic buttons', () => {
     const page = await context.newPage()
 
     try {
-      await page.goto('/?skipIntro=true', { waitUntil: 'networkidle' })
+      await page.goto('/', { waitUntil: 'networkidle' })
       const cta = page.locator('[data-magnetic].btn-primary', { hasText: 'Open the index' })
       await expect(cta).toBeVisible()
 

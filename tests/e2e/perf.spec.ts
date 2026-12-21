@@ -16,11 +16,6 @@ const HEAVY_JS = /BondCinemaStage|mountBondIntro|BondIntro|client\.|three|snap|m
 
 async function installMobileProbes(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    try {
-      window.sessionStorage.setItem('portfolio_bond_intro_seen_v1', '1')
-    } catch {
-      // ignore
-    }
     const w = window as unknown as {
       __long: number[]
       __webgl: number
@@ -73,7 +68,7 @@ test.describe('Static-first performance', () => {
     ]) {
       await page.setViewportSize(viewport)
       await installMobileProbes(page)
-      await page.goto('/?skipIntro=true', { waitUntil: 'networkidle' })
+      await page.goto('/', { waitUntil: 'networkidle' })
       await page.waitForTimeout(1200)
 
       const assets = await loadedAssets(page)
@@ -104,23 +99,10 @@ test.describe('Static-first performance', () => {
     expect(assets.jsBytes).toBeLessThan(8_000)
   })
 
-  test('the cinematic intro stays opt-in and gated to desktop', async ({ page }) => {
-    // Mobile: even without a session flag the intro bundle is never requested.
-    await page.setViewportSize({ width: 390, height: 844 })
-    const requested: string[] = []
-    page.on('request', (req) => {
-      if (req.url().endsWith('.js')) requested.push(req.url())
-    })
-    await page.goto('/', { waitUntil: 'networkidle' })
-    await page.waitForTimeout(1500)
-    expect(requested.join('\n')).not.toMatch(HEAVY_JS)
-    await expect(page.getByTestId('bond-intro-overlay')).toHaveCount(0)
-  })
-
   test('navigating to a case study stays fast at 4× CPU throttle', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await installMobileProbes(page)
-    await page.goto('/?skipIntro=true', { waitUntil: 'networkidle' })
+    await page.goto('/', { waitUntil: 'networkidle' })
 
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
