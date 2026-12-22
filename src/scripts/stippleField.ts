@@ -1,7 +1,15 @@
 /**
- * Living ultra-fine stipple particle field (2D canvas, zero WebGL, zero deps).
- * Every visible dot obeys ambient Brownian entropy, pointer repulsion + swirl
- * vorticity, viscous space-fluid inertia, and gentle spring relaxation.
+ * Living stipple particle field (2D canvas, zero WebGL, zero deps).
+ *
+ * Math & physics:
+ *  - Halton (base 2, 3) low-discrepancy quasi-random seeding with subtle jitter
+ *    for organic, clump-free placement across the viewport.
+ *  - Analytic divergence-free 2D curl-noise flow field (u = dψ/dy, v = -dψ/dx)
+ *    so ambient drift moves like incompressible cosmic/ink currents.
+ *  - Per-particle mass (inertia = 1/m) and charge polarity (vermilion vs carbon
+ *    part into subtle counter-rotating eddies under pointer wakes).
+ *  - Scroll-velocity coupling so scrolling imparts a soft vertical drift wave.
+ *  - Zero per-frame heap allocations; batched alpha/color draw passes.
  */
 
 interface Particle {
@@ -12,11 +20,23 @@ interface Particle {
   vx: number
   vy: number
   r: number
-  a: number
+  invMass: number
   phase: number
-  orbitSpeed: number
-  orbitAmp: number
+  polarity: number // +1 carbon, -1 vermilion
   accent: boolean
+  alphaBucket: number // 0..2 for batched drawing
+}
+
+function halton(index: number, base: number): number {
+  let result = 0
+  let f = 1 / base
+  let i = index
+  while (i > 0) {
+    result += f * (i % base)
+    i = Math.floor(i / base)
+    f /= base
+  }
+  return result
 }
 
 function mulberry32(seed: number): () => number {
@@ -45,36 +65,53 @@ export function initStippleField(): void {
   let lastTime = 0
   let running = false
 
-  // Pointer state (viewport coordinates)
+  // Pointer kinematics
   let px = -9999
   let py = -9999
   let pvx = 0
   let pvy = 0
   let pointerActive = false
 
+  // Scroll momentum coupling
+  let lastScrollY = window.scrollY
+  let scrollImpulse = 0
+
   const buildParticles = () => {
-    const rand = mulberry32(2026)
+    const rand = mulberry32(90210)
     const area = width * height
-    // Airy, readable density — every dot has room to breathe and visibly move.
-    const count = Math.max(95, Math.min(240, Math.round(area / 6200)))
+    const count = Math.max(96, Math.min(230, Math.round(area / 6200)))
     particles = new Array<Particle>(count)
+
+    const jitterX = width / Math.sqrt(count) * 0.34
+    const jitterY = height / Math.sqrt(count) * 0.34
+
     for (let i = 0; i < count; i += 1) {
-      const x = rand() * width
-      const y = rand() * height
-      const accent = rand() < 0.2
+      // Quasi-random Halton(2, 3) + gentle Gaussian-like dual-rand jitter
+      const u = halton(i + 1, 2)
+      const v = halton(i + 1, 3)
+      const jx = (rand() + rand() - 1) * jitterX
+      const jy = (rand() + rand() - 1) * jitterY
+      const x = ((u * width + jx) % width + width) % width
+      const y = ((v * height + jy) % height + height) % height
+
+      const accent = rand() < 0.21
+      const sizeNorm = Math.pow(rand(), 1.35) // skewed toward ultra-fine motes
+      const r = accent ? 0.95 + sizeNorm * 1.15 : 0.78 + sizeNorm * 1.05
+      const mass = 0.65 + sizeNorm * 1.15 // tiny dots dart, larger glide
+
       particles[i] = {
         hx: x,
         hy: y,
         x,
         y,
-        vx: (rand() - 0.5) * 0.45,
-        vy: (rand() - 0.5) * 0.45,
-        r: accent ? 1.05 + rand() * 0.95 : 0.85 + rand() * 0.9,
-        a: accent ? 0.48 + rand() * 0.28 : 0.28 + rand() * 0.28,
+        vx: (rand() - 0.5) * 0.4,
+        vy: (rand() - 0.5) * 0.4,
+        r,
+        invMass: 1 / mass,
         phase: rand() * Math.PI * 2,
-        orbitSpeed: 0.45 + rand() * 0.85,
-        orbitAmp: 12 + rand() * 20,
+        polarity: accent ? -1 : 1,
         accent,
+        alphaBucket: rand() < 0.33 ? 0 : rand() < 0.72 ? 1 : 2,
       }
     }
   }
@@ -92,21 +129,36 @@ export function initStippleField(): void {
     drawFrame()
   }
 
+  const CARBON_ALPHAS = [0.24, 0.38, 0.56]
+  const ACCENT_ALPHAS = [0.42, 0.58, 0.74]
+
   const drawFrame = () => {
     ctx.clearRect(0, 0, width, height)
-    for (let i = 0; i < particles.length; i += 1) {
-      const p = particles[i]
-      ctx.globalAlpha = p.a
-      ctx.fillStyle = p.accent ? '#C93D1F' : '#171717'
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-      ctx.fill()
+
+    // Batched draw passes by color + alpha bucket to minimize state changes.
+    for (let accentPass = 0; accentPass < 2; accentPass += 1) {
+      const isAccent = accentPass === 1
+      ctx.fillStyle = isAccent ? '#C93D1F' : '#171717'
+      const alphas = isAccent ? ACCENT_ALPHAS : CARBON_ALPHAS
+
+      for (let bucket = 0; bucket < 3; bucket += 1) {
+        ctx.globalAlpha = alphas[bucket]
+        ctx.beginPath()
+        for (let i = 0; i < particles.length; i += 1) {
+          const p = particles[i]
+          if (p.accent !== isAccent || p.alphaBucket !== bucket) continue
+          ctx.moveTo(p.x + p.r, p.y)
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+        }
+        ctx.fill()
+      }
     }
     ctx.globalAlpha = 1
   }
 
-  const RADIUS = 180
+  const RADIUS = 195
   const RADIUS_SQ = RADIUS * RADIUS
+  const INV_SCALE = 0.0028 // curl-noise spatial frequency
 
   const step = (now: number) => {
     rafId = 0
@@ -114,20 +166,51 @@ export function initStippleField(): void {
 
     const dt = Math.min(2.2, lastTime ? (now - lastTime) / 16.6667 : 1)
     lastTime = now
-    const t = now * 0.001
+    const t = now * 0.00072
+
+    // Slowly wandering thermal gust epicenter (subtle intelligent entropy).
+    const gustX = width * (0.5 + 0.38 * Math.sin(t * 0.37))
+    const gustY = height * (0.5 + 0.36 * Math.cos(t * 0.29 + 1.1))
 
     for (let i = 0; i < particles.length; i += 1) {
       const p = particles[i]
 
-      // Continuous space-orbital + Brownian entropy target around home.
-      const tx = p.hx + Math.cos(t * p.orbitSpeed + p.phase) * p.orbitAmp
-      const ty = p.hy + Math.sin(t * p.orbitSpeed * 0.83 + p.phase * 1.4) * p.orbitAmp
+      // 1. Divergence-free analytic curl-noise velocity from stream function ψ:
+      //    ψ(x,y,t) = sin(kx + 0.9t) * cos(ky - 0.7t) + 0.5 * sin(1.7kx - 1.3ky + 0.6t)
+      const sx = p.x * INV_SCALE
+      const sy = p.y * INV_SCALE
+      const dPsiDx =
+        Math.cos(sx + t * 0.9) * Math.cos(sy - t * 0.7) +
+        0.85 * Math.cos(1.7 * sx - 1.3 * sy + t * 0.6)
+      const dPsiDy =
+        -Math.sin(sx + t * 0.9) * Math.sin(sy - t * 0.7) -
+        0.65 * Math.cos(1.7 * sx - 1.3 * sy + t * 0.6)
 
-      // Soft spring pull toward the drifting orbital equilibrium.
-      p.vx += (tx - p.x) * 0.011 * dt
-      p.vy += (ty - p.y) * 0.011 * dt
+      // Curl velocity (u, v) = (dψ/dy, -dψ/dx)
+      const flowForce = 0.14 * p.invMass * dt
+      p.vx += dPsiDy * flowForce
+      p.vy += -dPsiDx * flowForce
 
-      // Inverse-falloff pointer repulsion + tangential swirl vorticity wake.
+      // 2. Micro-entropy wandering gust when particle sits near thermal eddy
+      const gx = p.x - gustX
+      const gy = p.y - gustY
+      const gd2 = gx * gx + gy * gy
+      if (gd2 < 260 * 260 && gd2 > 1) {
+        const gf = (1 - Math.sqrt(gd2) / 260) * 0.08 * p.invMass * dt
+        p.vx += (-gy * 0.004 + Math.sin(t * 1.9 + p.phase) * 0.4) * gf
+        p.vy += (gx * 0.004 + Math.cos(t * 1.7 + p.phase) * 0.4) * gf
+      }
+
+      // 3. Soft restoring spring toward home (prevents permanent voids/clumping)
+      p.vx += (p.hx - p.x) * 0.0068 * dt
+      p.vy += (p.hy - p.y) * 0.0068 * dt
+
+      // 4. Scroll inertia wave
+      if (scrollImpulse !== 0) {
+        p.vy += scrollImpulse * 0.045 * p.invMass * dt
+      }
+
+      // 5. Pointer repulsion + polarity-aware counter-rotating swirl wake
       if (pointerActive) {
         const dx = p.x - px
         const dy = p.y - py
@@ -135,25 +218,28 @@ export function initStippleField(): void {
         if (d2 < RADIUS_SQ && d2 > 0.25) {
           const dist = Math.sqrt(d2)
           const falloff = 1 - dist / RADIUS
+          const smooth = falloff * falloff * (3 - 2 * falloff) // Hermite smoothstep
           const nx = dx / dist
           const ny = dy / dist
-          const push = falloff * falloff * 3.1 * dt
-          const swirl = falloff * 0.95 * dt
-          p.vx += nx * push - ny * swirl + pvx * falloff * 0.07
-          p.vy += ny * push + nx * swirl + pvy * falloff * 0.07
+          const push = smooth * 3.4 * p.invMass * dt
+          const swirl = smooth * 1.15 * p.polarity * p.invMass * dt
+          p.vx += nx * push - ny * swirl + pvx * smooth * 0.075 * p.invMass
+          p.vy += ny * push + nx * swirl + pvy * smooth * 0.075 * p.invMass
         }
       }
 
-      // Viscous damping for smooth, weightless space momentum.
-      const drag = Math.pow(0.92, dt)
+      // 6. Viscous drag (heavier particles preserve momentum slightly longer)
+      const drag = Math.pow(0.915 + (1 - Math.min(1.5, p.invMass)) * 0.015, dt)
       p.vx *= drag
       p.vy *= drag
       p.x += p.vx * dt
       p.y += p.vy * dt
     }
 
-    pvx *= 0.82
-    pvy *= 0.82
+    pvx *= 0.8
+    pvy *= 0.8
+    scrollImpulse *= 0.84
+    if (Math.abs(scrollImpulse) < 0.02) scrollImpulse = 0
 
     drawFrame()
     rafId = window.requestAnimationFrame(step)
@@ -176,8 +262,8 @@ export function initStippleField(): void {
 
   const onPointerMove = (event: PointerEvent) => {
     if (pointerActive) {
-      pvx = Math.max(-28, Math.min(28, event.clientX - px))
-      pvy = Math.max(-28, Math.min(28, event.clientY - py))
+      pvx = Math.max(-32, Math.min(32, event.clientX - px))
+      pvy = Math.max(-32, Math.min(32, event.clientY - py))
     }
     px = event.clientX
     py = event.clientY
@@ -190,6 +276,13 @@ export function initStippleField(): void {
     py = -9999
     pvx = 0
     pvy = 0
+  }
+
+  const onScroll = () => {
+    const y = window.scrollY
+    const dy = y - lastScrollY
+    lastScrollY = y
+    scrollImpulse = Math.max(-18, Math.min(18, scrollImpulse - dy * 0.14))
   }
 
   const onVisibility = () => {
@@ -214,6 +307,7 @@ export function initStippleField(): void {
   window.addEventListener('resize', resize, { passive: true })
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   window.addEventListener('pointerleave', onPointerLeave, { passive: true })
+  window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('visibilitychange', onVisibility)
   reduce.addEventListener?.('change', onMotionChange)
 
