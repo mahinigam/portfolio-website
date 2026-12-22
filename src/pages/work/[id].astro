@@ -50,7 +50,7 @@ const pageDescription = project.claim
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path d="M19 12H5M11 6l-6 6 6 6" />
         </svg>
-        Back to the index
+        <span class="ink-word">Back to the index</span>
       </a>
 
       <header class="case-header mt-8 md:mt-12">
@@ -125,7 +125,7 @@ const pageDescription = project.claim
             </section>
           </div>
 
-          <div class="reveal mt-10 border-t border-line pt-8">
+          <div class="reveal mt-10 border-t border-line pt-8" data-ink-stamp>
             <section>
               <h2 class="font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">
                 What I built
@@ -144,7 +144,7 @@ const pageDescription = project.claim
           </div>
 
           {project.caseStudy?.evidence && (
-            <div class="reveal mt-10 border-t border-line pt-8">
+            <div class="reveal mt-10 border-t border-line pt-8" data-ink-stamp>
               <section>
                 <h2 class="font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">
                   Evidence
