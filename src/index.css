@@ -1199,3 +1199,486 @@ a {
     content-visibility: visible;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Ink-Drop & Stipple System                                            */
+/* ------------------------------------------------------------------ */
+
+.stipple-layer {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero-stipple-engraving {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+}
+
+.hero-stipple-sphere {
+  position: absolute;
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+}
+
+.work-vignette {
+  position: absolute;
+  top: 0;
+  right: -24px;
+  width: 320px;
+  height: auto;
+  opacity: 0.52;
+  z-index: 0;
+}
+
+.featured-row--reverse .work-vignette {
+  right: auto;
+  left: -24px;
+  transform: scaleX(-1);
+}
+
+.atlas-halos {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.86;
+  z-index: 0;
+}
+
+.footer-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  object-position: bottom center;
+  opacity: 0.65;
+  z-index: 0;
+}
+
+/* Hero plumb-line nib-drop (4.8s slow contemplative loop) */
+
+@keyframes ink-nib-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.6);
+    animation-timing-function: var(--ease-out);
+  }
+  10% {
+    opacity: 0.85;
+    transform: translateY(0) scaleY(1);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.68, 0.2);
+  }
+  44% {
+    opacity: 0.92;
+    transform: translateY(96px) scaleY(1.28);
+  }
+  48% {
+    opacity: 0;
+    transform: translateY(102px) scaleY(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(102px) scaleY(0.45);
+  }
+}
+
+@keyframes ink-nib-bloom {
+  0%,
+  43% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  48% {
+    opacity: 0.34;
+    transform: scale(0.7);
+    animation-timing-function: var(--ease-out);
+  }
+  78% {
+    opacity: 0.14;
+    transform: scale(2.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.1);
+  }
+}
+
+@keyframes ink-nib-core {
+  0%,
+  43% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  47% {
+    opacity: 0.62;
+    transform: scale(1);
+    animation-timing-function: var(--ease-out);
+  }
+  74% {
+    opacity: 0.24;
+    transform: scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+.hero-nib-drop {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: ink-nib-drop 4.8s infinite;
+}
+
+.hero-nib-bloom {
+  filter: url(#ink-bleed);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ink-nib-bloom 4.8s infinite;
+}
+
+.hero-nib-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ink-nib-core 4.8s infinite;
+}
+
+/* Hero period & .ink-word capillary halo */
+
+@keyframes ink-period-bloom {
+  0% {
+    opacity: 0.42;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  45% {
+    opacity: 0.28;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.8);
+  }
+}
+
+@keyframes ink-period-bloom-hover {
+  0% {
+    opacity: 0.34;
+    transform: translate(-50%, -50%) scale(0.65);
+  }
+  55% {
+    opacity: 0.2;
+    transform: translate(-50%, -50%) scale(2.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.9);
+  }
+}
+
+.hero-period {
+  position: relative;
+  display: inline-block;
+}
+
+.hero-period::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  width: 0.36em;
+  height: 0.36em;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  filter: url(#ink-bleed);
+  transform: translate(-50%, -50%) scale(0.5);
+  animation: ink-period-bloom 680ms var(--ease-out) 220ms forwards;
+}
+
+.ink-word {
+  position: relative;
+  display: inline-block;
+}
+
+.ink-word::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.04em;
+  height: 1px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(0.35);
+  transform-origin: center bottom;
+  pointer-events: none;
+  filter: url(#ink-bleed);
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 360ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-title-line--serif:hover .hero-period::before,
+  .hero-period:hover::before {
+    animation: ink-period-bloom-hover 680ms var(--ease-out) forwards;
+  }
+
+  .ink-word:hover::after {
+    opacity: 0.45;
+    transform: scaleX(1);
+  }
+}
+
+/* Footer whisper drop */
+
+@keyframes ink-footer-whisper {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translateY(-4px) scaleY(0.7);
+    animation-timing-function: var(--ease-out);
+  }
+  20% {
+    opacity: 0.28;
+    transform: translateY(0) scaleY(1);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.68, 0.2);
+  }
+  52% {
+    opacity: 0.34;
+    transform: translateY(84px) scaleY(1.22);
+  }
+  58% {
+    opacity: 0;
+    transform: translateY(90px) scaleY(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(90px) scaleY(0.5);
+  }
+}
+
+.footer-whisper-drop {
+  position: absolute;
+  top: 0;
+  right: 28%;
+  width: 3px;
+  height: 5px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  animation: ink-footer-whisper 7.5s infinite;
+}
+
+/* Scroll-triggered section stamps */
+
+@keyframes ink-stamp-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scaleY(1.25);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.68, 0.2);
+  }
+  45% {
+    opacity: 0.85;
+    transform: translateY(0) scaleY(1);
+  }
+  65% {
+    opacity: 0.72;
+    transform: translateY(1px) scaleY(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(1px) scaleY(0.5);
+  }
+}
+
+@keyframes ink-stamp-bloom {
+  0%,
+  36% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  60% {
+    opacity: 0.56;
+    transform: scale(1.85);
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+}
+
+[data-ink-stamp] {
+  position: relative;
+}
+
+[data-ink-stamp]::before,
+[data-ink-stamp]::after {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 0.48em;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-ink-stamp]::after {
+  filter: url(#ink-bleed);
+}
+
+[data-ink-stamp].is-stamped::before {
+  animation: ink-stamp-drop 540ms forwards;
+}
+
+[data-ink-stamp].is-stamped::after {
+  animation: ink-stamp-bloom 680ms forwards;
+}
+
+/* Hover baseline title drops */
+
+@keyframes ink-baseline-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.75);
+  }
+  20% {
+    opacity: 0.78;
+    transform: translateY(1px) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.68, 0.2);
+  }
+  75% {
+    opacity: 0.45;
+    transform: translateY(8px) scale(0.95, 1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(9px) scale(1.35, 0.55);
+  }
+}
+
+.title-link {
+  position: relative;
+  display: inline-block;
+}
+
+.title-link::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .title-link:hover::after,
+  .index-row:hover .title-link::after {
+    animation: ink-baseline-drop 480ms var(--ease-out) forwards;
+  }
+}
+
+/* Atlas chart node organic ripple */
+
+@keyframes ink-node-ripple {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.chart-node.is-active .chart-node-ring {
+  filter: url(#ink-bleed);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ink-node-ripple 520ms var(--ease-out) forwards;
+}
+
+/* Tap-origin ink soak */
+
+@keyframes ink-soak-spread {
+  0% {
+    opacity: 0.22;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(16);
+  }
+}
+
+[data-ink-soak] {
+  position: relative;
+  overflow: hidden;
+}
+
+[data-ink-soak]::after {
+  content: '';
+  position: absolute;
+  left: var(--soak-x, 50%);
+  top: var(--soak-y, 50%);
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  filter: url(#ink-bleed);
+}
+
+[data-ink-soak].is-soaking::after {
+  animation: ink-soak-spread 580ms var(--ease-out) forwards;
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-nib-drop,
+  .hero-nib-bloom,
+  .hero-nib-core,
+  .footer-whisper-drop,
+  [data-ink-stamp].is-stamped::before,
+  [data-ink-soak].is-soaking::after,
+  .title-link::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .hero-period::before,
+  .chart-node.is-active .chart-node-ring {
+    animation: none !important;
+  }
+
+  [data-ink-stamp].is-stamped::after {
+    animation: none !important;
+    opacity: 0.38;
+    transform: none;
+  }
+}

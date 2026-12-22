@@ -1,5 +1,6 @@
 ---
 import '../index.css'
+import InkDefs from '../components/site/InkDefs.astro'
 
 interface Props {
   title?: string
@@ -134,11 +135,14 @@ const ogImage = `${site}/og-image.jpg?v=3.3.0`
   </head>
   <body>
     <a href="#main" class="skip-link press">Skip to content</a>
+    <InkDefs />
     <slot />
 
     <script>
       import { initMagneticButtons } from '../scripts/magnetic'
+      import { initInkSystem } from '../scripts/ink'
       initMagneticButtons()
+      initInkSystem()
 
       // Reveal-on-scroll: one observer per page, transform + opacity only.
       const reveals = Array.from(document.querySelectorAll<HTMLElement>('.reveal'))
