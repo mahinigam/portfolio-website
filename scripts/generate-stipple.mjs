@@ -348,7 +348,7 @@ function generateWorkVignette() {
   const rand = mulberry32(303);
   const raster = createRaster(W, H);
 
-  const target = 1800;
+  const target = 2800;
   let placed = 0;
   let tries = 0;
   while (placed < target && tries < target * 12) {
@@ -359,14 +359,14 @@ function generateWorkVignette() {
     // Distance from top-right corner (W, 0), normalized elliptically
     const dx = (W - x) / W;
     const dy = y / H;
-    const d = Math.hypot(dx * 1.12, dy * 1.08);
-    if (d > 1.05) continue;
+    const d = Math.hypot(dx * 1.04, dy * 1.02);
+    if (d > 1.08) continue;
 
-    const falloff = Math.pow(clamp01(1 - d / 1.05), 2.15);
+    const falloff = Math.pow(clamp01(1 - d / 1.08), 1.9);
     if (rand() > falloff) continue;
 
-    const radius = 0.62 + rand() * (0.45 + falloff * 0.35);
-    const alpha = 0.12 + falloff * 0.36;
+    const radius = 0.65 + rand() * (0.55 + falloff * 0.4);
+    const alpha = 0.16 + falloff * 0.46;
     raster.drawDot(x, y, radius, INK.r, INK.g, INK.b, alpha);
     placed++;
   }
@@ -386,10 +386,10 @@ function generateAtlasHalos() {
   const raster = createRaster(W, H);
 
   const clusters = [
-    { name: 'ml', cx: 216, cy: 130, rx: 162, ry: 126, color: INK, count: 1650, maxAlpha: 0.44 },
-    { name: 'data', cx: 582, cy: 162, rx: 158, ry: 124, color: VERMILION, count: 1500, maxAlpha: 0.30 },
-    { name: 'interface', cx: 163, cy: 478, rx: 158, ry: 124, color: INK, count: 1550, maxAlpha: 0.42 },
-    { name: 'systems', cx: 562, cy: 485, rx: 162, ry: 126, color: INK, count: 1600, maxAlpha: 0.44 },
+    { name: 'ml', cx: 216, cy: 130, rx: 174, ry: 136, color: INK, count: 2400, maxAlpha: 0.56 },
+    { name: 'data', cx: 582, cy: 162, rx: 172, ry: 136, color: VERMILION, count: 2300, maxAlpha: 0.42 },
+    { name: 'interface', cx: 163, cy: 478, rx: 170, ry: 134, color: INK, count: 2250, maxAlpha: 0.54 },
+    { name: 'systems', cx: 562, cy: 485, rx: 174, ry: 136, color: INK, count: 2350, maxAlpha: 0.56 },
   ];
 
   for (const c of clusters) {
@@ -426,7 +426,7 @@ function generateFooterHorizon() {
   const rand = mulberry32(505);
   const raster = createRaster(W, H);
 
-  const target = 4000;
+  const target = 6400;
   let placed = 0;
   let tries = 0;
   while (placed < target && tries < target * 10) {
@@ -461,6 +461,83 @@ function generateFooterHorizon() {
 }
 
 // ---------------------------------------------------------------------------
+// 6. paper-stipple.png (512 × 512, seed 606)
+//    Seamless global ultra-fine cotton-rag stipple tile for every page
+// ---------------------------------------------------------------------------
+function generatePaperStipple() {
+  const W = 512;
+  const H = 512;
+  const rand = mulberry32(606);
+  const raster = createRaster(W, H);
+
+  // Subtle tileable scatter of ultra-fine carbon dots + rare micro-specks
+  const count = 2600;
+  for (let i = 0; i < count; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const isAccent = rand() < 0.03;
+    const color = isAccent ? VERMILION : INK;
+    const radius = 0.45 + Math.pow(rand(), 2.2) * 0.72;
+    const alpha = isAccent ? 0.14 + rand() * 0.14 : 0.07 + Math.pow(rand(), 1.5) * 0.16;
+
+    // Wrap across edges for seamless tiling
+    for (const ox of [-W, 0, W]) {
+      for (const oy of [-H, 0, H]) {
+        const px = x + ox;
+        const py = y + oy;
+        if (px >= -2 && px <= W + 2 && py >= -2 && py <= H + 2) {
+          raster.drawDot(px, py, radius, color.r, color.g, color.b, alpha);
+        }
+      }
+    }
+  }
+
+  return encodePNG(W, H, raster.data);
+}
+
+// ---------------------------------------------------------------------------
+// 7. section-wash.png (1280 × 440, seed 707)
+//    Sweeping organic topographic stipple wash for method/contact/case/404
+// ---------------------------------------------------------------------------
+function generateSectionWash() {
+  const W = 1280;
+  const H = 440;
+  const rand = mulberry32(707);
+  const raster = createRaster(W, H);
+
+  const target = 5200;
+  let placed = 0;
+  let tries = 0;
+  while (placed < target && tries < target * 12) {
+    tries++;
+    const x = rand() * W;
+    const y = rand() * H;
+    const nx = x / W;
+    const ny = y / H;
+
+    // Dual organic lobes fading softly away from the right-center and bottom
+    const d1 = Math.hypot((nx - 0.82) * 1.45, (ny - 0.34) * 1.55);
+    const d2 = Math.hypot((nx - 0.24) * 1.65, (ny - 0.82) * 1.9);
+    const field = Math.max(
+      Math.pow(clamp01(1 - d1), 1.85),
+      Math.pow(clamp01(1 - d2), 2.1) * 0.72,
+    );
+    const contour = 0.72 + 0.28 * Math.sin(nx * 14 + Math.cos(ny * 8) * 1.8);
+    const density = field * contour;
+    if (rand() > density) continue;
+
+    const isVermilion = d1 < 0.42 && rand() < 0.14;
+    const color = isVermilion ? VERMILION : INK;
+    const radius = 0.6 + rand() * (0.55 + density * 0.45);
+    const alpha = (isVermilion ? 0.16 : 0.13) + density * (isVermilion ? 0.28 : 0.38);
+    raster.drawDot(x, y, radius, color.r, color.g, color.b, alpha);
+    placed++;
+  }
+
+  return encodePNG(W, H, raster.data);
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 const plates = [
@@ -469,6 +546,8 @@ const plates = [
   { name: 'work-vignette.png', generate: generateWorkVignette },
   { name: 'atlas-halos.png', generate: generateAtlasHalos },
   { name: 'footer-horizon.png', generate: generateFooterHorizon },
+  { name: 'paper-stipple.png', generate: generatePaperStipple },
+  { name: 'section-wash.png', generate: generateSectionWash },
 ];
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -484,7 +563,7 @@ for (const plate of plates) {
 
 console.log('------------------------------------------------');
 console.log(`Total:                 ${String(totalBytes).padStart(7)} bytes (${(totalBytes / 1024).toFixed(2)} KB)`);
-if (totalBytes > 220 * 1024) {
-  console.error(`ERROR: Total size exceeds 220 KB budget!`);
+if (totalBytes > 360 * 1024) {
+  console.error(`ERROR: Total size exceeds 360 KB budget!`);
   process.exit(1);
 }

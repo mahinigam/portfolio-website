@@ -11,8 +11,10 @@ const STIPPLE_FILES = [
   'work-vignette.png',
   'atlas-halos.png',
   'footer-horizon.png',
+  'paper-stipple.png',
+  'section-wash.png',
 ] as const
-const MAX_COMBINED_BYTES = 220 * 1024
+const MAX_COMBINED_BYTES = 360 * 1024
 
 test('computeSoakOrigin returns exact coordinates inside rect', () => {
   const rect = { left: 100, top: 200, width: 160, height: 48 }
@@ -33,7 +35,7 @@ test('computeSoakOrigin falls back to center for zero/absent coordinates', () =>
   assert.deepEqual(computeSoakOrigin(0, 0, rect), { x: 80, y: 24 })
 })
 
-test('public/stipple contains all 5 valid PNGs within 220 KiB combined', () => {
+test('public/stipple contains all 7 valid PNGs within 360 KiB combined', () => {
   const stippleDir = resolve(process.cwd(), 'public/stipple')
   let totalBytes = 0
 

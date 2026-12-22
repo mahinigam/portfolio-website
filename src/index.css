@@ -849,10 +849,12 @@ a {
 
 .chart-hotspot {
   position: absolute;
-  width: 30px;
-  height: 30px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
   transform: translate(-50%, -50%);
   border-radius: 999px;
+  cursor: pointer;
 }
 
 .chart-hotspot:focus-visible {
@@ -1201,8 +1203,29 @@ a {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ink-Drop & Stipple System                                            */
+/* Ink-Drop & Stipple System (Site-Wide Identity)                       */
 /* ------------------------------------------------------------------ */
+
+/* Seamless global cotton-rag ultra-fine stipple paper grain on every page */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: url('/stipple/paper-stipple.png');
+  background-size: 360px 360px;
+  background-repeat: repeat;
+  opacity: 0.9;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body > main,
+body > footer {
+  position: relative;
+  z-index: 1;
+}
 
 .stipple-layer {
   pointer-events: none;
@@ -1216,28 +1239,39 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.72;
+  opacity: 0.82;
 }
 
 .hero-stipple-sphere {
   mix-blend-mode: multiply;
-  opacity: 0.85;
+  opacity: 0.94;
 }
 
 .work-vignette {
   position: absolute;
   top: 0;
-  right: -24px;
-  width: 320px;
+  right: -32px;
+  width: 390px;
   height: auto;
-  opacity: 0.52;
+  opacity: 0.78;
   z-index: 0;
 }
 
 .featured-row--reverse .work-vignette {
   right: auto;
-  left: -24px;
+  left: -32px;
   transform: scaleX(-1);
+}
+
+.section-wash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: 0.72;
+  z-index: 0;
 }
 
 .atlas-halos {
@@ -1246,7 +1280,7 @@ a {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  opacity: 0.86;
+  opacity: 0.96;
   z-index: 0;
 }
 
@@ -1256,10 +1290,10 @@ a {
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 180px;
+  height: 210px;
   object-fit: cover;
   object-position: bottom center;
-  opacity: 0.65;
+  opacity: 0.84;
   z-index: 0;
 }
 
@@ -1297,17 +1331,17 @@ a {
     transform: scale(0.2);
   }
   48% {
-    opacity: 0.34;
-    transform: scale(0.7);
+    opacity: 0.62;
+    transform: scale(0.95);
     animation-timing-function: var(--ease-out);
   }
   78% {
-    opacity: 0.14;
-    transform: scale(2.4);
+    opacity: 0.28;
+    transform: scale(3.8);
   }
   100% {
     opacity: 0;
-    transform: scale(3.1);
+    transform: scale(5.4);
   }
 }
 
@@ -1318,17 +1352,17 @@ a {
     transform: scale(0.2);
   }
   47% {
-    opacity: 0.62;
-    transform: scale(1);
+    opacity: 0.82;
+    transform: scale(1.25);
     animation-timing-function: var(--ease-out);
   }
   74% {
-    opacity: 0.24;
-    transform: scale(1.45);
+    opacity: 0.36;
+    transform: scale(2.2);
   }
   100% {
     opacity: 0;
-    transform: scale(1.85);
+    transform: scale(3.0);
   }
 }
 
@@ -1439,31 +1473,48 @@ a {
   }
 }
 
-/* Footer whisper drop */
+/* Footer whisper drops (two staggered ambient drops into the horizon) */
 
 @keyframes ink-footer-whisper {
   0%,
-  12% {
+  10% {
     opacity: 0;
-    transform: translateY(-4px) scaleY(0.7);
+    transform: translateY(-6px) scaleY(0.7);
     animation-timing-function: var(--ease-out);
   }
-  20% {
-    opacity: 0.28;
+  18% {
+    opacity: 0.62;
     transform: translateY(0) scaleY(1);
     animation-timing-function: cubic-bezier(0.55, 0.05, 0.68, 0.2);
   }
   52% {
-    opacity: 0.34;
-    transform: translateY(84px) scaleY(1.22);
+    opacity: 0.72;
+    transform: translateY(112px) scaleY(1.3);
   }
   58% {
     opacity: 0;
-    transform: translateY(90px) scaleY(0.5);
+    transform: translateY(120px) scaleY(0.45);
   }
   100% {
     opacity: 0;
-    transform: translateY(90px) scaleY(0.5);
+    transform: translateY(120px) scaleY(0.45);
+  }
+}
+
+@keyframes ink-footer-spread {
+  0%,
+  50% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.25);
+  }
+  60% {
+    opacity: 0.34;
+    transform: translateX(-50%) scale(1.2);
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(4.2);
   }
 }
 
@@ -1471,51 +1522,79 @@ a {
   position: absolute;
   top: 0;
   right: 28%;
-  width: 3px;
-  height: 5px;
+  width: 5px;
+  height: 8px;
   border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
   background: var(--ink);
   opacity: 0;
   pointer-events: none;
-  animation: ink-footer-whisper 7.5s infinite;
+  animation: ink-footer-whisper 6.2s infinite;
 }
 
-/* Scroll-triggered section stamps */
+.footer-whisper-drop::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 118px;
+  width: 24px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+  filter: url(#ink-bleed);
+  opacity: 0;
+  animation: ink-footer-spread 6.2s infinite;
+}
+
+.footer-whisper-drop--second {
+  right: auto;
+  left: 19%;
+  background: var(--accent);
+  animation-duration: 8.4s;
+  animation-delay: 2.6s;
+}
+
+.footer-whisper-drop--second::after {
+  background: var(--accent);
+  animation-duration: 8.4s;
+  animation-delay: 2.6s;
+}
+
+/* Scroll-triggered section stamps — bold drop & capillary spread */
 
 @keyframes ink-stamp-drop {
   0% {
     opacity: 0;
-    transform: translateY(-10px) scaleY(1.25);
+    transform: translateY(-28px) scaleY(1.45);
     animation-timing-function: cubic-bezier(0.55, 0.05, 0.68, 0.2);
   }
-  45% {
-    opacity: 0.85;
+  42% {
+    opacity: 0.96;
     transform: translateY(0) scaleY(1);
   }
-  65% {
-    opacity: 0.72;
-    transform: translateY(1px) scaleY(0.6);
+  60% {
+    opacity: 0.78;
+    transform: translateY(2px) scaleY(0.55);
   }
   100% {
     opacity: 0;
-    transform: translateY(1px) scaleY(0.5);
+    transform: translateY(2px) scaleY(0.45);
   }
 }
 
 @keyframes ink-stamp-bloom {
   0%,
-  36% {
+  34% {
     opacity: 0;
-    transform: scale(0.35);
+    transform: scale(0.3);
   }
-  60% {
-    opacity: 0.56;
-    transform: scale(1.85);
+  58% {
+    opacity: 0.74;
+    transform: scale(4.2);
     animation-timing-function: var(--ease-out);
   }
   100% {
-    opacity: 0.42;
-    transform: scale(1);
+    opacity: 0.56;
+    transform: scale(1.65);
   }
 }
 
@@ -1527,10 +1606,10 @@ a {
 [data-ink-stamp]::after {
   content: '';
   position: absolute;
-  left: -14px;
-  top: 0.48em;
-  width: 3.5px;
-  height: 3.5px;
+  left: -18px;
+  top: 0.42em;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent);
   opacity: 0;
@@ -1542,11 +1621,237 @@ a {
 }
 
 [data-ink-stamp].is-stamped::before {
-  animation: ink-stamp-drop 540ms forwards;
+  animation: ink-stamp-drop 620ms forwards;
 }
 
 [data-ink-stamp].is-stamped::after {
-  animation: ink-stamp-bloom 680ms forwards;
+  animation: ink-stamp-bloom 880ms forwards;
+}
+
+/* Cloth / blanket ink-spread washes on featured plates, contact, and footer wordmark */
+
+@keyframes ink-cloth-spread {
+  0% {
+    opacity: 0.24;
+    transform: translate(-50%, -50%) scale(0.22);
+    animation-timing-function: var(--ease-out);
+  }
+  55% {
+    opacity: 0.16;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  100% {
+    opacity: 0.08;
+    transform: translate(-50%, -50%) scale(1.45);
+  }
+}
+
+@keyframes ink-node-wash {
+  0% {
+    fill-opacity: 0.34;
+    transform: scale(0.45);
+    animation-timing-function: var(--ease-out);
+  }
+  55% {
+    fill-opacity: 0.16;
+    transform: scale(5.6);
+  }
+  100% {
+    fill-opacity: 0;
+    transform: scale(7.4);
+  }
+}
+
+.chart-node-wash {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.chart-node.is-washing .chart-node-wash {
+  animation: ink-node-wash 820ms var(--ease-out) forwards;
+}
+
+.plate-link {
+  position: relative;
+}
+
+.plate-link::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96%;
+  height: 96%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201, 61, 31, 0.22) 0%, rgba(23, 23, 23, 0.11) 46%, transparent 72%);
+  filter: url(#ink-bleed);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.25);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plate-link:hover::before {
+    animation: ink-cloth-spread 780ms var(--ease-out) forwards;
+  }
+}
+
+/* Contact section cloth-spread wash */
+
+.contact-ink-wash {
+  position: absolute;
+  left: 28%;
+  top: 54%;
+  width: min(68vw, 680px);
+  height: min(68vw, 420px);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(201, 61, 31, 0.16) 0%, rgba(23, 23, 23, 0.08) 48%, transparent 74%);
+  filter: url(#ink-bleed);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    opacity 900ms var(--ease-out),
+    transform 1100ms var(--ease-out);
+}
+
+.is-stamped .contact-ink-wash {
+  opacity: 0.9;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Staggered hanging vermilion drips on How I Work (01 / 02 / 03) */
+
+@keyframes ink-method-drip {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateY(-2px) scaleY(0.4);
+  }
+  30% {
+    opacity: 0.85;
+    transform: translateY(2px) scaleY(1);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.68, 0.2);
+  }
+  64% {
+    opacity: 0.72;
+    transform: translateY(34px) scaleY(1.3);
+  }
+  74% {
+    opacity: 0;
+    transform: translateY(38px) scaleY(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(38px) scaleY(0.4);
+  }
+}
+
+.method-index {
+  position: relative;
+  display: inline-block;
+}
+
+.method-index::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 3.5px;
+  height: 5.5px;
+  margin-left: -1.75px;
+  margin-top: 2px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: ink-method-drip 5.6s infinite;
+}
+
+.method-card:nth-child(2) .method-index::after {
+  animation-delay: 1.9s;
+  animation-duration: 6.4s;
+}
+
+.method-card:nth-child(3) .method-index::after {
+  animation-delay: 3.7s;
+  animation-duration: 7.0s;
+}
+
+/* Evidence left-rule ink bleed on case study pages */
+
+@keyframes ink-evidence-bleed {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
+  38% {
+    opacity: 0.75;
+    transform: translateY(18px) scale(1);
+  }
+  78% {
+    opacity: 0.3;
+    transform: translateY(62px) scale(1.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(72px) scale(2.2);
+  }
+}
+
+.evidence-ink {
+  position: relative;
+}
+
+.evidence-ink::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  filter: url(#ink-bleed);
+  opacity: 0;
+  pointer-events: none;
+  animation: ink-evidence-bleed 6.5s infinite;
+}
+
+/* Footer wordmark subtle ink wash hover */
+
+.footer-wordmark {
+  position: relative;
+  display: inline-block;
+}
+
+.footer-wordmark::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.08em;
+  height: 0.28em;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(201, 61, 31, 0.22) 0%, transparent 72%);
+  filter: url(#ink-bleed);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transition:
+    opacity 420ms var(--ease-out),
+    transform 620ms var(--ease-out);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .footer-wordmark:hover::after {
+    opacity: 1;
+    transform: scaleX(1.08);
+  }
 }
 
 /* Hover baseline title drops */
@@ -1663,6 +1968,11 @@ a {
   .hero-nib-bloom,
   .hero-nib-core,
   .footer-whisper-drop,
+  .footer-whisper-drop::after,
+  .method-index::after,
+  .evidence-ink::before,
+  .chart-node.is-washing .chart-node-wash,
+  .plate-link::before,
   [data-ink-stamp].is-stamped::before,
   [data-ink-soak].is-soaking::after,
   .title-link::after {
@@ -1677,7 +1987,13 @@ a {
 
   [data-ink-stamp].is-stamped::after {
     animation: none !important;
-    opacity: 0.38;
-    transform: none;
+    opacity: 0.48;
+    transform: scale(1.5);
+  }
+
+  .is-stamped .contact-ink-wash {
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(1);
+    transition: none;
   }
 }

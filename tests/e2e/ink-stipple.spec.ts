@@ -6,6 +6,8 @@ const STIPPLE_ASSETS = [
   'work-vignette.png',
   'atlas-halos.png',
   'footer-horizon.png',
+  'paper-stipple.png',
+  'section-wash.png',
 ]
 
 function collectErrors(page: Page) {
@@ -252,6 +254,41 @@ test.describe('Ink-drop and stipple system', () => {
       () => document.documentElement.scrollWidth - window.innerWidth,
     )
     expect(mobileOverflow).toBeLessThanOrEqual(0)
+  })
+
+  test('allows clicking Atlas chart nodes on desktop to pin connections and trigger ink wash', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/', { waitUntil: 'networkidle' })
+
+    const chart = page.locator('[data-chart]')
+    await chart.scrollIntoViewIfNeeded()
+
+    const gitpolisHotspot = chart.locator('[data-hotspot="gitpolis"]')
+    await gitpolisHotspot.click()
+
+    // First click pins GitPolis on `/` instead of navigating away.
+    await expect(page).toHaveURL(/\/$/)
+    await expect(chart.locator('[data-readout-name]')).toHaveText('GitPolis')
+    await expect(gitpolisHotspot).toHaveAttribute('aria-pressed', 'true')
+    await expect(chart.locator('[data-node="gitpolis"]')).toHaveClass(/\bis-active\b/)
+    await expect(chart.locator('[data-node="gitpolis"]')).toHaveClass(/\bis-washing\b/)
+
+    // Connected edges to GitPolis highlight in active vermilion.
+    const activeEdges = await chart.locator('.chart-edge.is-active').count()
+    expect(activeEdges).toBeGreaterThan(0)
+
+    // Moving the pointer off keeps GitPolis pinned.
+    await page.mouse.move(10, 10)
+    await expect(chart.locator('[data-readout-name]')).toHaveText('GitPolis')
+
+    // Second click on the already-pinned node opens its case study.
+    await gitpolisHotspot.click()
+    await expect(page).toHaveURL(/\/work\/gitpolis\/?$/)
+
+    expect(errors).toEqual([])
   })
 
   test('renders data-ink-stamp and .ink-word back link on case study route', async ({ page }) => {

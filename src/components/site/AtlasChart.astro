@@ -94,6 +94,15 @@ const hotspotData = projectsData.map((project) => ({
             <circle
               cx={position.x}
               cy={position.y}
+              r="12"
+              fill="var(--accent)"
+              fill-opacity="0"
+              filter="url(#ink-bleed)"
+              class="chart-node-wash"
+            />
+            <circle
+              cx={position.x}
+              cy={position.y}
               r="15"
               fill="none"
               stroke="var(--accent)"
@@ -127,7 +136,8 @@ const hotspotData = projectsData.map((project) => ({
         <a
           href={item.href}
           data-hotspot={item.id}
-          aria-label={`Preview ${item.name}`}
+          aria-label={`Select ${item.name} to inspect connections (click again to open plate)`}
+          aria-pressed={item.id === defaultProject.id ? 'true' : 'false'}
           class="chart-hotspot"
           style={`left:${(position.x / 760) * 100}%;top:${(position.y / 620) * 100}%`}
         />
@@ -156,7 +166,11 @@ const hotspotData = projectsData.map((project) => ({
     })}
   </div>
 
-  <div class="mt-6 border-t border-line pt-5">
+  <p class="mt-3 hidden font-display text-[11px] tracking-[0.02em] text-muted md:block">
+    Click any node to light up its connections · click again or use <span class="text-ink">Open plate</span> to read.
+  </p>
+
+  <div class="mt-5 border-t border-line pt-5">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <p class="font-display text-[12px] text-muted" data-readout-kicker>
@@ -209,7 +223,15 @@ const hotspotData = projectsData.map((project) => ({
     const linkEl = chart.querySelector<HTMLAnchorElement>('[data-readout-link]')
 
     let activeId = defaultId
-    let pinned = false
+    let pinnedId = defaultId
+
+    const triggerWash = (id: string) => {
+      const targetNode = nodes.find((node) => node.dataset.node === id)
+      if (!targetNode) return
+      targetNode.classList.remove('is-washing')
+      void (targetNode as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect()
+      targetNode.classList.add('is-washing')
+    }
 
     const render = (id: string) => {
       activeId = byId.has(id) ? id : defaultId
@@ -222,6 +244,10 @@ const hotspotData = projectsData.map((project) => ({
       edgeEls.forEach((edge) => {
         const on = edge.dataset.edgeA === activeId || edge.dataset.edgeB === activeId
         edge.classList.toggle('is-active', on)
+      })
+      hotspots.forEach((hotspot) => {
+        const on = hotspot.dataset.hotspot === pinnedId
+        hotspot.setAttribute('aria-pressed', String(on))
       })
       chips.forEach((chip) => {
         const on = chip.dataset.chip === activeId
@@ -236,21 +262,33 @@ const hotspotData = projectsData.map((project) => ({
 
     const preview = (id: string | null) => {
       if (id) render(id)
-      else if (!pinned) render(defaultId)
+      else render(pinnedId)
     }
 
     hotspots.forEach((hotspot) => {
-      hotspot.addEventListener('pointerenter', () => preview(hotspot.dataset.hotspot ?? null))
+      const id = hotspot.dataset.hotspot ?? defaultId
+      hotspot.addEventListener('pointerenter', () => preview(id))
       hotspot.addEventListener('pointerleave', () => preview(null))
-      hotspot.addEventListener('focus', () => preview(hotspot.dataset.hotspot ?? null))
+      hotspot.addEventListener('focus', () => preview(id))
       hotspot.addEventListener('blur', () => preview(null))
+      hotspot.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        if (pinnedId !== id) {
+          event.preventDefault()
+          pinnedId = id
+          render(id)
+          triggerWash(id)
+        }
+      })
     })
 
     chips.forEach((chip) => {
       chip.addEventListener('focus', () => render(chip.dataset.chip ?? defaultId))
       chip.addEventListener('click', () => {
-        pinned = true
-        render(chip.dataset.chip ?? defaultId)
+        const id = chip.dataset.chip ?? defaultId
+        pinnedId = id
+        render(id)
+        triggerWash(id)
       })
     })
 
