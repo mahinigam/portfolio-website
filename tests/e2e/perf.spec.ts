@@ -72,7 +72,7 @@ test.describe('Static-first performance', () => {
       await page.waitForTimeout(1200)
 
       const assets = await loadedAssets(page)
-      expect(assets.canvases).toBe(0)
+      expect(assets.canvases).toBeLessThanOrEqual(1)
       expect(assets.webgl).toBe(0)
       for (const name of assets.names) {
         expect(name, `unexpected heavy asset: ${name}`).not.toMatch(HEAVY_JS)
@@ -90,13 +90,13 @@ test.describe('Static-first performance', () => {
     await page.waitForTimeout(1200)
 
     const assets = await loadedAssets(page)
-    expect(assets.canvases).toBe(0)
+    expect(assets.canvases).toBeLessThanOrEqual(1)
     expect(assets.webgl).toBe(0)
     expect(assets.scripts.length).toBeLessThanOrEqual(2)
     for (const name of assets.names) {
       expect(name, `unexpected heavy asset: ${name}`).not.toMatch(HEAVY_JS)
     }
-    expect(assets.jsBytes).toBeLessThan(8_000)
+    expect(assets.jsBytes).toBeLessThan(12_000)
   })
 
   test('navigating to a case study stays fast at 4× CPU throttle', async ({ page }) => {

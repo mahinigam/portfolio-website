@@ -151,7 +151,7 @@ test.describe('Portfolio', () => {
     await expect(page).toHaveURL(/\/work\/gitpolis$/)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('GitPolis')
     await expect(page.getByRole('link', { name: /Back to the index/i })).toBeVisible()
-    await expect(page.locator('canvas')).toHaveCount(0)
+    await expect(page.locator('canvas:not([data-stipple-field])')).toHaveCount(0)
     await expect(page.getByTestId('snap-transition-canvas')).toHaveCount(0)
 
     expect(errors).toEqual([])

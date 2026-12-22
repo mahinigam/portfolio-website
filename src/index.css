@@ -1227,6 +1227,17 @@ body > footer {
   z-index: 1;
 }
 
+.stipple-physics-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .stipple-layer {
   pointer-events: none;
   user-select: none;
@@ -1822,37 +1833,7 @@ body > footer {
   animation: ink-evidence-bleed 6.5s infinite;
 }
 
-/* Footer wordmark subtle ink wash hover */
-
-.footer-wordmark {
-  position: relative;
-  display: inline-block;
-}
-
-.footer-wordmark::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0.08em;
-  height: 0.28em;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(201, 61, 31, 0.22) 0%, transparent 72%);
-  filter: url(#ink-bleed);
-  opacity: 0;
-  transform: scaleX(0.35);
-  transition:
-    opacity 420ms var(--ease-out),
-    transform 620ms var(--ease-out);
-  pointer-events: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .footer-wordmark:hover::after {
-    opacity: 1;
-    transform: scaleX(1.08);
-  }
-}
+/* Footer wordmark stays crisp and pure — no hover glow wash */
 
 /* Hover baseline title drops */
 

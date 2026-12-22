@@ -136,13 +136,16 @@ const ogImage = `${site}/og-image.jpg?v=3.3.0`
   <body>
     <a href="#main" class="skip-link press">Skip to content</a>
     <InkDefs />
+    <canvas class="stipple-physics-canvas" data-stipple-field aria-hidden="true"></canvas>
     <slot />
 
     <script>
       import { initMagneticButtons } from '../scripts/magnetic'
       import { initInkSystem } from '../scripts/ink'
+      import { initStippleField } from '../scripts/stippleField'
       initMagneticButtons()
       initInkSystem()
+      initStippleField()
 
       // Reveal-on-scroll: one observer per page, transform + opacity only.
       const reveals = Array.from(document.querySelectorAll<HTMLElement>('.reveal'))
