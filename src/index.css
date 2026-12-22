@@ -1203,23 +1203,8 @@ a {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ink-Drop & Stipple System (Site-Wide Identity)                       */
+/* Ink-Drop & Living Stipple System (Site-Wide Identity)                */
 /* ------------------------------------------------------------------ */
-
-/* Seamless global cotton-rag ultra-fine stipple paper grain on every page */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  background-image: url('/stipple/paper-stipple.png');
-  background-size: 360px 360px;
-  background-repeat: repeat;
-  opacity: 0.9;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
 
 body > main,
 body > footer {
@@ -1230,12 +1215,13 @@ body > footer {
 .stipple-physics-canvas {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 45;
   width: 100%;
   height: 100%;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  mix-blend-mode: multiply;
 }
 
 .stipple-layer {

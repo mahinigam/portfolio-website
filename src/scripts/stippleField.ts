@@ -1,7 +1,7 @@
 /**
  * Living ultra-fine stipple particle field (2D canvas, zero WebGL, zero deps).
- * Simulates ambient Brownian entropy, pointer repulsion + swirl vorticity,
- * viscous inertia, and gentle spring relaxation toward equilibrium.
+ * Every visible dot obeys ambient Brownian entropy, pointer repulsion + swirl
+ * vorticity, viscous space-fluid inertia, and gentle spring relaxation.
  */
 
 interface Particle {
@@ -14,6 +14,8 @@ interface Particle {
   r: number
   a: number
   phase: number
+  orbitSpeed: number
+  orbitAmp: number
   accent: boolean
 }
 
@@ -43,7 +45,7 @@ export function initStippleField(): void {
   let lastTime = 0
   let running = false
 
-  // Pointer state (screen space)
+  // Pointer state (viewport coordinates)
   let px = -9999
   let py = -9999
   let pvx = 0
@@ -53,23 +55,25 @@ export function initStippleField(): void {
   const buildParticles = () => {
     const rand = mulberry32(2026)
     const area = width * height
-    // Rich, airy ultra-fine stipple density scaled by viewport area.
-    const count = Math.max(110, Math.min(360, Math.round(area / 4200)))
+    // Airy, readable density — every dot has room to breathe and visibly move.
+    const count = Math.max(95, Math.min(240, Math.round(area / 6200)))
     particles = new Array<Particle>(count)
     for (let i = 0; i < count; i += 1) {
       const x = rand() * width
       const y = rand() * height
-      const accent = rand() < 0.14
+      const accent = rand() < 0.2
       particles[i] = {
         hx: x,
         hy: y,
         x,
         y,
-        vx: (rand() - 0.5) * 0.18,
-        vy: (rand() - 0.5) * 0.18,
-        r: accent ? 0.8 + rand() * 0.95 : 0.65 + rand() * 0.9,
-        a: accent ? 0.34 + rand() * 0.32 : 0.22 + rand() * 0.28,
+        vx: (rand() - 0.5) * 0.45,
+        vy: (rand() - 0.5) * 0.45,
+        r: accent ? 1.05 + rand() * 0.95 : 0.85 + rand() * 0.9,
+        a: accent ? 0.48 + rand() * 0.28 : 0.28 + rand() * 0.28,
         phase: rand() * Math.PI * 2,
+        orbitSpeed: 0.45 + rand() * 0.85,
+        orbitAmp: 12 + rand() * 20,
         accent,
       }
     }
@@ -101,7 +105,7 @@ export function initStippleField(): void {
     ctx.globalAlpha = 1
   }
 
-  const RADIUS = 148
+  const RADIUS = 180
   const RADIUS_SQ = RADIUS * RADIUS
 
   const step = (now: number) => {
@@ -110,20 +114,20 @@ export function initStippleField(): void {
 
     const dt = Math.min(2.2, lastTime ? (now - lastTime) / 16.6667 : 1)
     lastTime = now
-    const t = now * 0.00055
+    const t = now * 0.001
 
     for (let i = 0; i < particles.length; i += 1) {
       const p = particles[i]
 
-      // Ambient thermal / Brownian entropy drift.
-      p.vx += Math.sin(t + p.phase) * 0.0085 * dt
-      p.vy += Math.cos(t * 0.87 + p.phase * 1.3) * 0.0085 * dt
+      // Continuous space-orbital + Brownian entropy target around home.
+      const tx = p.hx + Math.cos(t * p.orbitSpeed + p.phase) * p.orbitAmp
+      const ty = p.hy + Math.sin(t * p.orbitSpeed * 0.83 + p.phase * 1.4) * p.orbitAmp
 
-      // Restoring spring toward stipple home equilibrium.
-      p.vx += (p.hx - p.x) * 0.0075 * dt
-      p.vy += (p.hy - p.y) * 0.0075 * dt
+      // Soft spring pull toward the drifting orbital equilibrium.
+      p.vx += (tx - p.x) * 0.011 * dt
+      p.vy += (ty - p.y) * 0.011 * dt
 
-      // Pointer repulsion + swirl vorticity wake.
+      // Inverse-falloff pointer repulsion + tangential swirl vorticity wake.
       if (pointerActive) {
         const dx = p.x - px
         const dy = p.y - py
@@ -133,15 +137,15 @@ export function initStippleField(): void {
           const falloff = 1 - dist / RADIUS
           const nx = dx / dist
           const ny = dy / dist
-          const push = falloff * falloff * 1.55 * dt
-          const swirl = falloff * 0.42 * dt
-          p.vx += nx * push - ny * swirl + pvx * falloff * 0.035
-          p.vy += ny * push + nx * swirl + pvy * falloff * 0.035
+          const push = falloff * falloff * 3.1 * dt
+          const swirl = falloff * 0.95 * dt
+          p.vx += nx * push - ny * swirl + pvx * falloff * 0.07
+          p.vy += ny * push + nx * swirl + pvy * falloff * 0.07
         }
       }
 
-      // Viscous space-fluid damping.
-      const drag = Math.pow(0.935, dt)
+      // Viscous damping for smooth, weightless space momentum.
+      const drag = Math.pow(0.92, dt)
       p.vx *= drag
       p.vy *= drag
       p.x += p.vx * dt
@@ -172,8 +176,8 @@ export function initStippleField(): void {
 
   const onPointerMove = (event: PointerEvent) => {
     if (pointerActive) {
-      pvx = Math.max(-24, Math.min(24, event.clientX - px))
-      pvy = Math.max(-24, Math.min(24, event.clientY - py))
+      pvx = Math.max(-28, Math.min(28, event.clientX - px))
+      pvy = Math.max(-28, Math.min(28, event.clientY - py))
     }
     px = event.clientX
     py = event.clientY

@@ -1,15 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const STIPPLE_ASSETS = [
-  'celestial-sphere.png',
-  'hero-engraving.png',
-  'work-vignette.png',
-  'atlas-halos.png',
-  'footer-horizon.png',
-  'paper-stipple.png',
-  'section-wash.png',
-]
-
 function collectErrors(page: Page) {
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
@@ -20,75 +10,31 @@ function collectErrors(page: Page) {
 }
 
 test.describe('Ink-drop and stipple system', () => {
-  test('loads all five stipple assets with HTTP 200 and non-zero natural width', async ({ page }) => {
+  test('renders living physics stipple canvas that animates dots over time and on pointer move', async ({
+    page,
+  }) => {
     const errors = collectErrors(page)
-    const stippleStatuses = new Map<string, number>()
-
-    page.on('response', (response) => {
-      const url = response.url()
-      if (!url.includes('/stipple/')) return
-      const filename = url.split('/stipple/')[1]?.split('?')[0]
-      if (filename) {
-        stippleStatuses.set(filename, response.status())
-      }
-    })
-
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/', { waitUntil: 'networkidle' })
 
-    // Scroll through lazy sections so every stipple asset is requested and decoded.
-    for (const selector of ['#work', '#index', '#method', '#contact', 'footer']) {
-      await page.locator(selector).first().scrollIntoViewIfNeeded()
-      await page.waitForTimeout(150)
-    }
-    await page.waitForLoadState('networkidle')
+    const canvas = page.locator('[data-stipple-field]')
+    await expect(canvas).toBeVisible()
+    await expect(canvas).toHaveAttribute('aria-hidden', 'true')
+    const pointerEvents = await canvas.evaluate((el) => getComputedStyle(el).pointerEvents)
+    expect(pointerEvents).toBe('none')
 
-    for (const asset of STIPPLE_ASSETS) {
-      expect(stippleStatuses.get(asset), `${asset} should return HTTP 200`).toBe(200)
-    }
+    // Capture an initial canvas frame, sweep the pointer, wait, and confirm pixels changed.
+    const before = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())
+    await page.mouse.move(720, 450)
+    await page.waitForTimeout(250)
+    await page.mouse.move(860, 380, { steps: 8 })
+    await page.waitForTimeout(250)
+    const after = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())
+    expect(after).not.toBe(before)
 
-    // Verify naturalWidth > 0 for every stipple asset referenced in <img> elements.
-    const imgChecks = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll<HTMLImageElement>('img[src*="/stipple/"]')).map(
-        (img) => ({
-          src: img.getAttribute('src') ?? '',
-          complete: img.complete,
-          naturalWidth: img.naturalWidth,
-        }),
-      )
-    })
-    expect(imgChecks.length).toBeGreaterThanOrEqual(3)
-    for (const check of imgChecks) {
-      expect(check.complete, `${check.src} should finish loading`).toBe(true)
-      expect(check.naturalWidth, `${check.src} should have naturalWidth > 0`).toBeGreaterThan(0)
-    }
-
-    // Also verify SVG <image> stipple assets decode with naturalWidth > 0.
-    const svgAssetWidths = await page.evaluate(async (assets) => {
-      const results: Record<string, number> = {}
-      await Promise.all(
-        assets.map(
-          (asset) =>
-            new Promise<void>((resolve) => {
-              const img = new Image()
-              img.onload = () => {
-                results[asset] = img.naturalWidth
-                resolve()
-              }
-              img.onerror = () => {
-                results[asset] = 0
-                resolve()
-              }
-              img.src = `/stipple/${asset}`
-            }),
-        ),
-      )
-      return results
-    }, STIPPLE_ASSETS)
-
-    for (const asset of STIPPLE_ASSETS) {
-      expect(svgAssetWidths[asset], `${asset} decoded naturalWidth`).toBeGreaterThan(0)
-    }
+    // Ensure no frozen static stipple PNG overlays remain on the page.
+    const staticCount = await page.locator('img[src*="/stipple/"], image[href*="/stipple/"]').count()
+    expect(staticCount).toBe(0)
 
     expect(errors).toEqual([])
   })
@@ -100,7 +46,9 @@ test.describe('Ink-drop and stipple system', () => {
     await page.goto('/', { waitUntil: 'networkidle' })
 
     const layerAudit = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll<Element>('.stipple-layer')).map((el) => ({
+      return Array.from(
+        document.querySelectorAll<Element>('.stipple-layer, .stipple-physics-canvas'),
+      ).map((el) => ({
         tag: el.tagName.toLowerCase(),
         className: el.getAttribute('class') ?? '',
         ariaHidden:
@@ -110,7 +58,7 @@ test.describe('Ink-drop and stipple system', () => {
       }))
     })
 
-    expect(layerAudit.length).toBeGreaterThanOrEqual(5)
+    expect(layerAudit.length).toBeGreaterThanOrEqual(2)
     for (const layer of layerAudit) {
       expect(layer.ariaHidden, `${layer.tag}.${layer.className} should be aria-hidden`).toBe(true)
       expect(
@@ -223,11 +171,9 @@ test.describe('Ink-drop and stipple system', () => {
         .evaluate((el) => getComputedStyle(el).animationName)
       expect(nibDropAnimation).toBe('none')
 
-      // Stipple layers stay visible under reduced motion.
-      const sphereOpacity = await page
-        .locator('.hero-stipple-sphere')
-        .evaluate((el) => Number.parseFloat(getComputedStyle(el).opacity))
-      expect(sphereOpacity).toBeGreaterThan(0)
+      // Living stipple canvas stays mounted and visible under reduced motion.
+      const canvasVisible = await page.locator('[data-stipple-field]').isVisible()
+      expect(canvasVisible).toBe(true)
 
       // All [data-ink-stamp] sections start already stamped without scrolling.
       const stampStates = await page
