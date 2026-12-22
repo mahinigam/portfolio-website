@@ -55,6 +55,17 @@
                 <line x1="1024" y1="352" x2="1448" y2="352" stroke="#171717" stroke-opacity="0.14" stroke-width="1" />
                 <line x1="1236" y1="140" x2="1236" y2="564" stroke="#171717" stroke-opacity="0.1" stroke-width="1" />
               </g>
+              <image
+                href="/stipple/celestial-sphere.png"
+                x="956"
+                y="72"
+                width="560"
+                height="560"
+                preserveAspectRatio="xMidYMid meet"
+                opacity="0.88"
+                style="mix-blend-mode:multiply"
+                class="stipple-layer hero-stipple-sphere"
+              />
 
               <!-- ruled sky marks, kept right-heavy so the left stays a calm copy pocket -->
               <g stroke="#171717" stroke-opacity="0.11" stroke-width="1">
@@ -249,6 +260,18 @@
                 </g>
               </g>
 
+              <!-- stippled engraving overlay across tower, cliff, and terraces -->
+              <image
+                href="/stipple/hero-engraving.png"
+                x="0"
+                y="0"
+                width="1600"
+                height="900"
+                preserveAspectRatio="xMidYMid slice"
+                opacity="0.72"
+                class="stipple-layer"
+              />
+
               <!-- soft left copy pocket so terrace contours never strike through the lede or metadata -->
               <rect x="0" y="0" width="900" height="900" fill="url(#hero-copy-pocket)" class="hero-copy-pocket" />
 
@@ -357,6 +380,14 @@
               <g>
                 <line x1="884" y1="0" x2="884" y2="150" stroke="#171717" stroke-opacity="0.45" stroke-width="1.4" />
                 <path d="M884 150 L893 170 L884 190 L875 170 Z" fill="#171717" />
+              </g>
+              <!-- plumb-line nib-drop -->
+              <g class="hero-nib-group" aria-hidden="true">
+                <g filter="url(#ink-bleed)">
+                  <circle class="hero-nib-core" cx="884" cy="686" r="2.5" fill="#171717" />
+                  <circle class="hero-nib-bloom" cx="884" cy="686" r="4.5" fill="none" stroke="#171717" stroke-width="1.4" />
+                </g>
+                <path class="hero-nib-drop" d="M884 190 C886.8 195 887.6 198.6 884 202.5 C880.4 198.6 881.2 195 884 190 Z" fill="#171717" />
               </g>
 
               <!-- map-fold corner, bottom left -->

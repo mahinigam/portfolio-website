@@ -1220,7 +1220,6 @@ a {
 }
 
 .hero-stipple-sphere {
-  position: absolute;
   mix-blend-mode: multiply;
   opacity: 0.85;
 }
@@ -1279,15 +1278,15 @@ a {
   }
   44% {
     opacity: 0.92;
-    transform: translateY(96px) scaleY(1.28);
+    transform: translateY(488px) scaleY(1.28);
   }
   48% {
     opacity: 0;
-    transform: translateY(102px) scaleY(0.45);
+    transform: translateY(496px) scaleY(0.45);
   }
   100% {
     opacity: 0;
-    transform: translateY(102px) scaleY(0.45);
+    transform: translateY(496px) scaleY(0.45);
   }
 }
 
