@@ -1,14 +1,14 @@
 # Mahi Nigam — Systems, made legible
 
-A portfolio of twelve systems, read as an atlas. One editorial surface: a navigable chart, three featured plates, a filterable index, and a page for every system. Each project is drawn from its own data rather than illustrated with stock imagery.
+A portfolio of eleven systems, read as an atlas. One editorial surface: a navigable chart, three featured plates, a filterable index, and a page for every system. Each project is drawn from its own data rather than illustrated with stock imagery.
 
-Built with **Astro 7**, **React 19 islands**, **TypeScript**, and **Tailwind CSS v4**. Static HTML first: the home page and all twelve case studies are generated at build time, and JavaScript only loads for the few controls that need it.
+Built with **Astro 7**, **React 19 islands**, **TypeScript**, and **Tailwind CSS v4**. Static HTML first: the home page and all eleven case studies are generated at build time, and JavaScript only loads for the few controls that need it.
 
 ## The idea
 
-- **One atlas, not a card grid.** Twelve systems are placed across four domains — intelligence, data, interface, and systems — and connected by the tools they actually share.
-- **Every project gets a plate.** Twelve bespoke SVG figures, one per system, drawn from its architecture, metrics, and behaviour. No screenshots standing in for thinking.
-- **Every project gets a real page.** `/work/<id>` is a static document for all twelve. Three featured systems get the full problem / approach / evidence spread; the rest get the plate, metrics, stack, and links.
+- **One atlas, not a card grid.** Eleven systems are placed across four domains — intelligence, data, interface, and systems — and connected by the tools they actually share.
+- **Every project gets a plate.** Eleven bespoke SVG figures, one per system, drawn from its architecture, metrics, and behaviour. No screenshots standing in for thinking.
+- **Every project gets a real page.** `/work/<id>` is a static document for all eleven. Three featured systems get the full problem / approach / evidence spread; the rest get the plate, metrics, stack, and links.
 - **The interface is part of the argument.** A three-plane vector cover that scrubs on scroll and native cross-document View Transitions that morph a plate into its case study. All of it respects `prefers-reduced-motion`.
 
 ## Features
@@ -17,7 +17,7 @@ Built with **Astro 7**, **React 19 islands**, **TypeScript**, and **Tailwind CSS
 - **Three-plane parallax cover** (`src/components/site/HeroParallax.astro`): procedural SVG sky/observatory/terraces, a dark foreground ridge and astrolabe frame, a title sandwiched between planes, scroll-driven camera push via CSS `animation-timeline: scroll()`, and fine-pointer drift. Mobile gets an anchored crop of the same vector scene.
 - **Native View Transitions**: an inline `@view-transition { navigation: auto; }` opt-in, a paper wipe on `::view-transition-new(root)`, and shared-element names (`plate-<id>`, `title-<id>`) stamped on click before navigation. Speculation Rules prefetch and prerender `/work/*` on Chromium. Old `#/work/<id>` URLs redirect to the new paths.
 - **Navigable chart** (`src/components/site/AtlasChart.astro`): one shared layout from `src/data/chartLayout.ts`; edges are generated from tools the projects actually share. Hover/focus updates the readout; mobile gets a selectable strip.
-- **Bespoke plates** (`src/components/figures/`): twelve deterministic SVG figures rendered to static HTML at build time.
+- **Bespoke plates** (`src/components/figures/`): eleven deterministic SVG figures rendered to static HTML at build time.
 - **Content model** (`src/data/projectsData.ts`): one source of truth — claim, domain, status, metrics, stack, case study, images, links.
 - **Accessibility**: skip link, keyboard-operable chart nodes and index rows, visible focus, contrast-checked muted text, and reduced-motion fallbacks for the hero scrub and view transitions.
 - **Performance**: Latin-only self-hosted fonts with preloads, `content-visibility: auto` on below-fold sections, rAF-throttled pointer drift, no canvas or WebGL, and deferred analytics off localhost.
@@ -35,7 +35,7 @@ Built with **Astro 7**, **React 19 islands**, **TypeScript**, and **Tailwind CSS
 ```
 src/
   components/
-    figures/          twelve bespoke SVG plates + shared primitives
+    figures/          eleven bespoke SVG plates + shared primitives
     site/             Astro components: Header, HeroParallax, AtlasChart, Footer
     Metrics.tsx, ProjectLinks.tsx, ProjectPlate.tsx, SectionHeading.tsx
   data/               projectsData.ts, chartLayout.ts, method.ts

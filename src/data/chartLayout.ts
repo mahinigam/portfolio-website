@@ -18,7 +18,6 @@ export const POSITIONS: Record<string, NodePosition> = {
   'codebase-cartographer': { x: 498, y: 92, anchor: 'start' },
   disvent: { x: 642, y: 152, anchor: 'end' },
   'task-scheduler': { x: 606, y: 242, anchor: 'end' },
-  chemiverse: { x: 108, y: 412, anchor: 'start' },
   gitpolis: { x: 232, y: 470, anchor: 'start' },
   vocab: { x: 150, y: 552, anchor: 'start' },
   archatlas: { x: 470, y: 432, anchor: 'start' },

@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import { domainCounts, domains, featuredProjects, liveCount, projectsData } from '../../src/data/projectsData.ts'
 import { CLUSTER_LABELS, POSITIONS, buildEdges } from '../../src/data/chartLayout.ts'
 
-test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote', () => {
+test('includes GitPolis, ArchAtlas, Breakpoint and excludes AutoNote and Chemiverse', () => {
   const ids = projectsData.map(({ id }) => id)
 
-  for (const requiredId of ['chemiverse', 'gitpolis', 'archatlas', 'breakpoint']) {
+  for (const requiredId of ['gitpolis', 'archatlas', 'breakpoint']) {
     assert.equal(ids.includes(requiredId), true, `expected ${requiredId} in projectsData`)
   }
   assert.equal(ids.includes('autonote'), false)
+  assert.equal(ids.includes('chemiverse'), false)
 
   const breakpoint = projectsData.find(({ id }) => id === 'breakpoint')
   if (!breakpoint) {
@@ -23,7 +24,7 @@ test('includes Chemiverse, GitPolis, ArchAtlas, Breakpoint and excludes AutoNote
 
   assert.deepEqual(
     projectsData.map(({ index }) => index),
-    ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'],
+    ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'],
   )
 })
 

@@ -1,7 +1,6 @@
 /** Plain-TS list so tests can verify coverage without loading JSX. */
 export const FIGURE_IDS = [
   'codebase-cartographer',
-  'chemiverse',
   'gitpolis',
   'archatlas',
   'breakpoint',

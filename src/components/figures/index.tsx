@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react'
 import { type FigureId } from './ids'
 import Cartographer from './Cartographer'
-import Chemiverse from './Chemiverse'
 import GitPolis from './GitPolis'
 import ArchAtlas from './ArchAtlas'
 import Breakpoint from './Breakpoint'
@@ -15,7 +14,6 @@ import AtlasIntelligence from './AtlasIntelligence'
 
 const REGISTRY = {
   'codebase-cartographer': Cartographer,
-  chemiverse: Chemiverse,
   gitpolis: GitPolis,
   archatlas: ArchAtlas,
   breakpoint: Breakpoint,

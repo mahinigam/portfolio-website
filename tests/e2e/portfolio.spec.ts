@@ -53,9 +53,9 @@ test.describe('Portfolio', () => {
     expect(css.replace(/\s+/g, '')).toMatch(/@view-transition\{navigation:auto;?\}/)
     await expect(page.getByTestId('snap-transition-canvas')).toHaveCount(0)
 
-    // The chart is a real, labelled drawing of all twelve systems.
+    // The chart is a real, labelled drawing of all eleven systems.
     await expect(
-      page.getByRole('img', { name: /chart of twelve systems/i }),
+      page.getByRole('img', { name: /chart of eleven systems/i }),
     ).toBeVisible()
 
     // Filtering the index narrows the rows without touching the rest of the page.
@@ -86,7 +86,7 @@ test.describe('Portfolio', () => {
     // Back returns to the Atlas index.
     await page.getByRole('link', { name: /Back to the index/i }).click()
     await expect(page).toHaveURL(/\/#index$/)
-    await expect(page.getByRole('img', { name: /chart of twelve systems/i })).toBeVisible()
+    await expect(page.getByRole('img', { name: /chart of eleven systems/i })).toBeVisible()
 
     expect(errors).toEqual([])
   })
