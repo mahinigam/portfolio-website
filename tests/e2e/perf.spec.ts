@@ -77,8 +77,8 @@ test.describe('Static-first performance', () => {
       for (const name of assets.names) {
         expect(name, `unexpected heavy asset: ${name}`).not.toMatch(HEAVY_JS)
       }
-      // Two small layout scripts plus the shared preload helper.
-      expect(assets.jsBytes).toBeLessThan(12_000)
+      // Layout scripts plus the astrolabe chart interaction script.
+      expect(assets.jsBytes).toBeLessThan(16_000)
       expect(Math.max(0, ...assets.long)).toBeLessThan(250)
     }
   })

@@ -288,7 +288,7 @@ export const projectsData: readonly Project[] = [
     figureCaption: 'Signal map',
     utility:
       'Fetches geopolitical news from multiple providers, then deduplicates, ranks, clusters, and summarizes country intelligence through a map-first interface. It exposes provider health and pipeline state instead of hiding uncertainty behind a polished headline feed.',
-    domain: 'systems',
+    domain: 'interface',
     status: 'live',
     featured: false,
     stack: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS v4', 'MapLibre GL', 'FastAPI', 'Pydantic v2', 'Redis', 'Gemini 2.5 Flash-Lite'],

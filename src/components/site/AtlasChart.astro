@@ -1,10 +1,70 @@
 ---
-import { CLUSTER_LABELS, POSITIONS, buildEdges } from '../../data/chartLayout'
+import {
+  CHART_CENTER,
+  CHART_RINGS,
+  CHART_SIZE,
+  CLUSTER_LABELS,
+  DOMAIN_POSITIONS,
+  ORBIT_LABELS,
+  STACK_POSITIONS,
+  buildEdges,
+} from '../../data/chartLayout'
 import { domainCounts, domains, projectsData } from '../../data/projectsData'
 
 const defaultProject = projectsData.find((project) => project.featured) ?? projectsData[0]
-const edges = buildEdges()
+const domainEdges = buildEdges(DOMAIN_POSITIONS)
+const stackEdges = buildEdges(STACK_POSITIONS)
 const defaultDomain = domains.find((domain) => domain.id === defaultProject.domain)
+
+const tickAngles = Array.from({ length: 24 }, (_, i) => i * 15)
+const ticks = tickAngles.map((deg) => {
+  const rad = (deg * Math.PI) / 180
+  const isCardinal = deg % 90 === 0
+  const inner = CHART_RINGS[2] - (isCardinal ? 8 : 4)
+  const outer = CHART_RINGS[2] + (isCardinal ? 8 : 4)
+  return {
+    x1: (CHART_CENTER.x + Math.cos(rad) * inner).toFixed(1),
+    y1: (CHART_CENTER.y + Math.sin(rad) * inner).toFixed(1),
+    x2: (CHART_CENTER.x + Math.cos(rad) * outer).toFixed(1),
+    y2: (CHART_CENTER.y + Math.sin(rad) * outer).toFixed(1),
+    isCardinal,
+  }
+})
+
+const shortNameById = new Map(projectsData.map((p) => [p.id, p.shortName ?? p.name]))
+
+const edgesByProject = new Map<
+  string,
+  Array<{ targetId: string; targetLabel: string; shared: number; sharedTools: string[] }>
+>()
+
+for (const edge of domainEdges) {
+  if (edge.shared < 1) continue
+  const add = (from: string, to: string) => {
+    const list = edgesByProject.get(from) ?? []
+    list.push({
+      targetId: to,
+      targetLabel: shortNameById.get(to) ?? to,
+      shared: edge.shared,
+      sharedTools: edge.sharedTools,
+    })
+    edgesByProject.set(from, list)
+  }
+  add(edge.a, edge.b)
+  add(edge.b, edge.a)
+}
+
+for (const list of edgesByProject.values()) {
+  list.sort((a, b) => b.shared - a.shared || a.targetLabel.localeCompare(b.targetLabel))
+}
+
+const activeNeighborIds = new Set(
+  (edgesByProject.get(defaultProject.id) ?? []).map((item) => item.targetId),
+)
+const defaultSameDomainNeighbors = domainEdges
+  .filter((e) => e.a === defaultProject.id || e.b === defaultProject.id)
+  .map((e) => (e.a === defaultProject.id ? e.b : e.a))
+const initialConnected = new Set([defaultProject.id, ...activeNeighborIds, ...defaultSameDomainNeighbors])
 
 const hotspotData = projectsData.map((project) => ({
   id: project.id,
@@ -14,77 +74,180 @@ const hotspotData = projectsData.map((project) => ({
   claim: project.claim,
   type: project.type,
   domain: domains.find((domain) => domain.id === project.domain)?.label ?? '',
+  stack: project.stack.slice(0, 4),
+  bridges: (edgesByProject.get(project.id) ?? []).slice(0, 5),
+  domainPos: DOMAIN_POSITIONS[project.id],
+  stackPos: STACK_POSITIONS[project.id],
 }))
+
+const defaultItem = hotspotData.find((item) => item.id === defaultProject.id) ?? hotspotData[0]
 ---
 
-<div class="atlas-chart" data-chart>
+<div class="atlas-chart" data-chart data-lens="domain">
+  <div class="mb-4 hidden items-center justify-between gap-4 md:flex">
+    <p class="font-display text-[11px] tracking-[0.04em] text-muted uppercase">
+      Astrolabe constellation · {projectsData.length} systems · {domainEdges.length} links
+    </p>
+    <div role="group" aria-label="Chart layout lens" class="inline-flex border border-line bg-surface p-0.5">
+      <button
+        type="button"
+        data-lens-button="domain"
+        aria-pressed="true"
+        class="lens-btn press px-2.5 py-1 font-display text-[11px] font-medium"
+      >
+        By domain
+      </button>
+      <button
+        type="button"
+        data-lens-button="stack"
+        aria-pressed="false"
+        class="lens-btn press px-2.5 py-1 font-display text-[11px] font-medium"
+      >
+        By stack
+      </button>
+    </div>
+  </div>
+
   <div class="relative hidden md:block">
     <svg
-      viewBox="0 0 760 620"
+      viewBox={`0 0 ${CHART_SIZE.width} ${CHART_SIZE.height}`}
       role="img"
       aria-label="A chart of eleven systems grouped into four domains, connected by shared tools."
       class="relative z-[1] h-auto w-full"
     >
-      {edges.map((edge, edgeIndex) => {
-        const isActive =
-          edge.a === defaultProject.id || edge.b === defaultProject.id
+      <!-- Concentric astrolabe drafting guides -->
+      <g class="chart-astrolabe" aria-hidden="true">
+        <line
+          x1={CHART_CENTER.x - CHART_RINGS[2] - 24}
+          y1={CHART_CENTER.y}
+          x2={CHART_CENTER.x + CHART_RINGS[2] + 24}
+          y2={CHART_CENTER.y}
+          class="chart-axis"
+        />
+        <line
+          x1={CHART_CENTER.x}
+          y1={CHART_CENTER.y - CHART_RINGS[2] - 20}
+          x2={CHART_CENTER.x}
+          y2={CHART_CENTER.y + CHART_RINGS[2] + 20}
+          class="chart-axis"
+        />
+        {CHART_RINGS.map((radius, idx) => (
+          <circle
+            cx={CHART_CENTER.x}
+            cy={CHART_CENTER.y}
+            r={radius}
+            class:list={['chart-ring', { 'chart-ring--outer': idx === 2 }]}
+          />
+        ))}
+        {ticks.map((tick) => (
+          <line
+            x1={tick.x1}
+            y1={tick.y1}
+            x2={tick.x2}
+            y2={tick.y2}
+            class:list={['chart-tick', { 'chart-tick--cardinal': tick.isCardinal }]}
+          />
+        ))}
+        <circle cx={CHART_CENTER.x} cy={CHART_CENTER.y} r="2.5" class="chart-center-dot" />
+      </g>
+
+      <!-- Weighted connection edges -->
+      {domainEdges.map((edge, edgeIndex) => {
+        const isActive = edge.a === defaultProject.id || edge.b === defaultProject.id
+        const stackEdge = stackEdges[edgeIndex]
         return (
           <path
             d={edge.path}
             fill="none"
             data-edge-a={edge.a}
             data-edge-b={edge.b}
-            class:list={['chart-edge', { 'is-active': isActive }]}
-            style={`--edge-len:${edge.length};--edge-delay:${edgeIndex * 16}ms`}
+            data-weight={edge.weight}
+            data-path-domain={edge.path}
+            data-path-stack={stackEdge?.path ?? edge.path}
+            data-len-domain={edge.length}
+            data-len-stack={stackEdge?.length ?? edge.length}
+            class:list={['chart-edge', `chart-edge--w${edge.weight}`, { 'is-active': isActive }]}
+            style={`--edge-len:${edge.length};--edge-delay:${edgeIndex * 14}ms`}
           />
         )
       })}
 
-      {domainCounts.map((domain, domainIndex) => {
-        const position = CLUSTER_LABELS[domain.id]
-        return (
-          <g
-            class="chart-cluster"
-            style={`--cluster-delay:${360 + domainIndex * 65}ms`}
-          >
-            <text
-              x={position.x}
-              y={position.y}
-              fill="var(--muted)"
-              font-family="var(--font-display-stack)"
-              font-size="12"
-              font-weight="600"
-              letter-spacing="0.02em"
+      <!-- Domain sector labels (visible in "By domain" lens) -->
+      <g class="chart-domain-labels">
+        {domainCounts.map((domain, domainIndex) => {
+          const position = CLUSTER_LABELS[domain.id]
+          return (
+            <g
+              class="chart-cluster"
+              style={`--cluster-delay:${320 + domainIndex * 60}ms`}
             >
-              {domain.label}
-            </text>
-            <text
-              x={position.x}
-              y={position.y + 17}
-              fill="var(--muted)"
-              font-family="var(--font-display-stack)"
-              font-size="11"
-            >
-              {domain.count} systems
-            </text>
-          </g>
-        )
-      })}
+              <text
+                x={position.x}
+                y={position.y}
+                text-anchor={position.anchor}
+                fill="var(--ink)"
+                font-family="var(--font-display-stack)"
+                font-size="12"
+                font-weight="600"
+                letter-spacing="0.02em"
+              >
+                {domain.label}
+              </text>
+              <text
+                x={position.x}
+                y={position.y + 16}
+                text-anchor={position.anchor}
+                fill="var(--muted)"
+                font-family="var(--font-display-stack)"
+                font-size="10.5"
+              >
+                {domain.count} systems
+              </text>
+            </g>
+          )
+        })}
+      </g>
 
+      <!-- Orbit ring labels (visible in "By stack" lens) -->
+      <g class="chart-orbit-labels" aria-hidden="true">
+        {ORBIT_LABELS.map((orbit) => (
+          <text
+            x={CHART_CENTER.x + 8}
+            y={orbit.y}
+            text-anchor="start"
+            fill="var(--muted)"
+            font-family="var(--font-display-stack)"
+            font-size="9.5"
+            letter-spacing="0.08em"
+          >
+            {orbit.label.toUpperCase()}
+          </text>
+        ))}
+      </g>
+
+      <!-- Project nodes -->
       {projectsData.map((project, index) => {
-        const position = POSITIONS[project.id]
+        const position = DOMAIN_POSITIONS[project.id]
+        const stackPos = STACK_POSITIONS[project.id]
         const isActive = project.id === defaultProject.id
+        const isDimmed = !initialConnected.has(project.id)
         const label = project.shortName ?? project.name
         return (
           <g
             data-node={project.id}
-            class:list={['chart-node', { 'is-active': isActive }]}
-            style={`--node-delay:${420 + index * 45}ms`}
+            data-dx={position.x}
+            data-dy={position.y}
+            data-danchor={position.anchor}
+            data-sx={stackPos.x}
+            data-sy={stackPos.y}
+            data-sanchor={stackPos.anchor}
+            class:list={['chart-node', { 'is-active': isActive, 'is-dimmed': isDimmed }]}
+            style={`--node-delay:${360 + index * 38}ms`}
           >
             <circle
               cx={position.x}
               cy={position.y}
-              r="12"
+              r="14"
               fill="var(--accent)"
               fill-opacity="0"
               filter="url(#ink-bleed)"
@@ -96,7 +259,7 @@ const hotspotData = projectsData.map((project) => ({
               r="15"
               fill="none"
               stroke="var(--accent)"
-              stroke-opacity="0.32"
+              stroke-opacity="0.34"
               class="chart-node-ring"
             />
             <circle
@@ -121,7 +284,7 @@ const hotspotData = projectsData.map((project) => ({
     </svg>
 
     {hotspotData.map((item) => {
-      const position = POSITIONS[item.id]
+      const position = item.domainPos
       return (
         <a
           href={item.href}
@@ -129,7 +292,7 @@ const hotspotData = projectsData.map((project) => ({
           aria-label={`Select ${item.name} to inspect connections (click again to open plate)`}
           aria-pressed={item.id === defaultProject.id ? 'true' : 'false'}
           class="chart-hotspot"
-          style={`left:${(position.x / 760) * 100}%;top:${(position.y / 620) * 100}%`}
+          style={`left:${(position.x / CHART_SIZE.width) * 100}%;top:${(position.y / CHART_SIZE.height) * 100}%`}
         />
       )
     })}
@@ -157,12 +320,12 @@ const hotspotData = projectsData.map((project) => ({
   </div>
 
   <p class="mt-3 hidden font-display text-[11px] tracking-[0.02em] text-muted md:block">
-    Click any node to light up its connections · click again or use <span class="text-ink">Open plate</span> to read.
+    Line weight shows shared tools · click a node to pin its constellation · click again or use <span class="text-ink">Open plate</span> to read.
   </p>
 
   <div class="mt-5 border-t border-line pt-5">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div>
+      <div class="min-w-0">
         <p class="font-display text-[12px] text-muted" data-readout-kicker>
           {defaultDomain?.label} · {defaultProject.type}
         </p>
@@ -172,6 +335,28 @@ const hotspotData = projectsData.map((project) => ({
         <p class="mt-2 max-w-xl font-text text-[15px] leading-7 text-muted" data-readout-claim>
           {defaultProject.claim}
         </p>
+        <div class="mt-3 flex flex-wrap items-center gap-1.5" data-readout-bridges>
+          {defaultItem.bridges.length > 0 ? (
+            <>
+              <span class="mr-1 font-display text-[11px] text-muted">Shared links:</span>
+              {defaultItem.bridges.map((bridge) => (
+                <button
+                  type="button"
+                  data-bridge-target={bridge.targetId}
+                  class="bridge-pill press border border-line px-2 py-0.5 font-display text-[11px] text-muted hover:border-accent hover:text-ink"
+                  title={`Shares: ${bridge.sharedTools.join(', ')}`}
+                >
+                  {bridge.targetLabel} <span class="data-face text-accent">{bridge.shared}</span>
+                </button>
+              ))}
+            </>
+          ) : (
+            <span class="font-display text-[11px] text-muted">
+              Standalone stack · {defaultItem.stack.join(' · ')}
+            </span>
+          )}
+        </div>
+        <p class="mt-1.5 min-h-[18px] font-display text-[11px] text-muted" data-readout-tools></p>
       </div>
       <a
         href={`/work/${defaultProject.id}`}
@@ -190,113 +375,179 @@ const hotspotData = projectsData.map((project) => ({
 </div>
 
 <script>
-  const chart = document.querySelector<HTMLElement>('[data-chart]')
-  if (chart) {
-    const dataEl = chart.querySelector<HTMLScriptElement>('[data-chart-data]')
-    const items: Array<{
-      id: string
-      href: string
-      name: string
-      claim: string
-      type: string
-      domain: string
-    }> = dataEl ? JSON.parse(dataEl.textContent || '[]') : []
-    const byId = new Map(items.map((item) => [item.id, item]))
-    const defaultId = items[0]?.id ?? ''
-    const nodes = Array.from(chart.querySelectorAll<SVGGElement>('[data-node]'))
-    const edgeEls = Array.from(chart.querySelectorAll<SVGPathElement>('.chart-edge'))
-    const chips = Array.from(chart.querySelectorAll<HTMLButtonElement>('[data-chip]'))
-    const hotspots = Array.from(chart.querySelectorAll<HTMLAnchorElement>('[data-hotspot]'))
-    const kicker = chart.querySelector<HTMLElement>('[data-readout-kicker]')
-    const nameEl = chart.querySelector<HTMLElement>('[data-readout-name]')
-    const claimEl = chart.querySelector<HTMLElement>('[data-readout-claim]')
-    const linkEl = chart.querySelector<HTMLAnchorElement>('[data-readout-link]')
+  type B = [string, string, number, string]
+  type I = {
+    id: string
+    href: string
+    name: string
+    claim: string
+    type: string
+    domain: string
+    stack: string[]
+    bridges: Array<{ targetId: string; targetLabel: string; shared: number; sharedTools: string[] }>
+    domainPos: { x: number; y: number; anchor: string }
+    stackPos: { x: number; y: number; anchor: string }
+  }
+  const c = document.querySelector<HTMLElement>('[data-chart]')
+  if (c) {
+    const q = <T extends Element>(s: string) => Array.from(c.querySelectorAll<T>(s))
+    const items: I[] = JSON.parse(c.querySelector('[data-chart-data]')?.textContent || '[]')
+    const byId = new Map(items.map((x) => [x.id, x]))
+    const d0 = items[0]?.id ?? ''
+    const nodes = q<SVGGElement>('[data-node]')
+    const edges = q<SVGPathElement>('.chart-edge')
+    const chips = q<HTMLButtonElement>('[data-chip]')
+    const spots = q<HTMLAnchorElement>('[data-hotspot]')
+    const lBtns = q<HTMLButtonElement>('[data-lens-button]')
+    const kick = c.querySelector('[data-readout-kicker]')
+    const nm = c.querySelector('[data-readout-name]')
+    const clm = c.querySelector('[data-readout-claim]')
+    const lnk = c.querySelector<HTMLAnchorElement>('[data-readout-link]')
+    const br = c.querySelector<HTMLElement>('[data-readout-bridges]')
+    const tl = c.querySelector('[data-readout-tools]')
+    let active = d0
+    let pinned = d0
+    let lens = 'domain'
+    let curB: B[] = []
 
-    let activeId = defaultId
-    let pinnedId = defaultId
-
-    const triggerWash = (id: string) => {
-      const targetNode = nodes.find((node) => node.dataset.node === id)
-      if (!targetNode) return
-      targetNode.classList.remove('is-washing')
-      void (targetNode as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect()
-      targetNode.classList.add('is-washing')
+    const wash = (id: string) => {
+      const n = nodes.find((x) => x.dataset.node === id)
+      if (!n) return
+      n.classList.remove('is-washing')
+      n.getBoundingClientRect()
+      n.classList.add('is-washing')
     }
-
-    const render = (id: string) => {
-      activeId = byId.has(id) ? id : defaultId
-      const item = byId.get(activeId)
-      if (!item) return
-
-      nodes.forEach((node) => {
-        node.classList.toggle('is-active', node.dataset.node === activeId)
-      })
-      edgeEls.forEach((edge) => {
-        const on = edge.dataset.edgeA === activeId || edge.dataset.edgeB === activeId
-        edge.classList.toggle('is-active', on)
-      })
-      hotspots.forEach((hotspot) => {
-        const on = hotspot.dataset.hotspot === pinnedId
-        hotspot.setAttribute('aria-pressed', String(on))
-      })
-      chips.forEach((chip) => {
-        const on = chip.dataset.chip === activeId
-        chip.classList.toggle('is-active', on)
-        chip.setAttribute('aria-pressed', String(on))
-      })
-      if (kicker) kicker.textContent = `${item.domain} · ${item.type}`
-      if (nameEl) nameEl.textContent = item.name
-      if (claimEl) claimEl.textContent = item.claim
-      if (linkEl) linkEl.href = item.href
+    const drawBridges = (x: I) => {
+      curB = x.bridges.map((b) => [b.targetId, b.targetLabel, b.shared, b.sharedTools.join(' · ')])
+      if (tl) tl.textContent = ''
+      if (!br) return
+      br.innerHTML = curB.length
+        ? `<span class="mr-1 font-display text-[11px] text-muted">Shared links:</span>` +
+          curB
+            .map(
+              ([id, l, n, t]) =>
+                `<button type="button" data-bridge-target="${id}" title="Shares: ${t}" class="bridge-pill press border border-line px-2 py-0.5 font-display text-[11px] text-muted hover:border-accent hover:text-ink">${l} <span class="data-face text-accent">${n}</span></button>`,
+            )
+            .join('')
+        : `<span class="font-display text-[11px] text-muted">Standalone stack · ${x.stack.join(' · ')}</span>`
     }
-
-    const preview = (id: string | null) => {
-      if (id) render(id)
-      else render(pinnedId)
+    const draw = (id: string) => {
+      const x = byId.get((active = byId.has(id) ? id : d0))
+      if (!x) return
+      const conn = new Set([active])
+      edges.forEach((e) => {
+        const a = e.dataset.edgeA ?? ''
+        const b = e.dataset.edgeB ?? ''
+        const on = a === active || b === active
+        e.classList.toggle('is-active', on)
+        if (on) conn.add(a).add(b)
+      })
+      nodes.forEach((n) => {
+        const nid = n.dataset.node ?? ''
+        n.classList.toggle('is-active', nid === active)
+        n.classList.toggle('is-dimmed', !conn.has(nid))
+      })
+      spots.forEach((s) => s.setAttribute('aria-pressed', String(s.dataset.hotspot === pinned)))
+      chips.forEach((ch) => {
+        const on = ch.dataset.chip === active
+        ch.classList.toggle('is-active', on)
+        ch.setAttribute('aria-pressed', String(on))
+      })
+      if (kick) kick.textContent = `${x.domain} · ${x.type}`
+      if (nm) nm.textContent = x.name
+      if (clm) clm.textContent = x.claim
+      if (lnk) lnk.href = x.href
+      drawBridges(x)
     }
-
-    hotspots.forEach((hotspot) => {
-      const id = hotspot.dataset.hotspot ?? defaultId
-      hotspot.addEventListener('pointerenter', () => preview(id))
-      hotspot.addEventListener('pointerleave', () => preview(null))
-      hotspot.addEventListener('focus', () => preview(id))
-      hotspot.addEventListener('blur', () => preview(null))
-      hotspot.addEventListener('click', (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-        if (pinnedId !== id) {
-          event.preventDefault()
-          pinnedId = id
-          render(id)
-          triggerWash(id)
+    const setLens = (l: 'domain' | 'stack') => {
+      if (l === lens) return
+      c.dataset.lens = lens = l
+      lBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lensButton === l)))
+      nodes.forEach((n) => {
+        const x = byId.get(n.dataset.node ?? '')
+        if (!x) return
+        const p = l === 'domain' ? x.domainPos : x.stackPos
+        n.querySelectorAll('circle').forEach((o) => {
+          o.setAttribute('cx', String(p.x))
+          o.setAttribute('cy', String(p.y))
+        })
+        const t = n.querySelector('text')
+        if (t) {
+          t.setAttribute('x', String(p.x + (p.anchor === 'start' ? 13 : -13)))
+          t.setAttribute('y', String(p.y + 4))
+          t.setAttribute('text-anchor', p.anchor)
         }
       })
-    })
+      edges.forEach((e) => {
+        const d = l === 'domain' ? e.dataset.pathDomain : e.dataset.pathStack
+        const len = l === 'domain' ? e.dataset.lenDomain : e.dataset.lenStack
+        if (d) e.setAttribute('d', d)
+        if (len) e.style.setProperty('--edge-len', len)
+      })
+      spots.forEach((s) => {
+        const x = byId.get(s.dataset.hotspot ?? '')
+        if (!x) return
+        const p = l === 'domain' ? x.domainPos : x.stackPos
+        s.style.left = `${(p.x / 760) * 100}%`
+        s.style.top = `${(p.y / 620) * 100}%`
+      })
+    }
 
-    chips.forEach((chip) => {
-      chip.addEventListener('focus', () => render(chip.dataset.chip ?? defaultId))
-      chip.addEventListener('click', () => {
-        const id = chip.dataset.chip ?? defaultId
-        pinnedId = id
-        render(id)
-        triggerWash(id)
+    const showTip = (e: Event) => {
+      const btn = (e.target as Element).closest?.<HTMLElement>('[data-bridge-target]')
+      const hit = btn && curB.find(([id]) => id === btn.dataset.bridgeTarget)
+      if (tl) tl.textContent = hit ? `Shares with ${hit[1]}: ${hit[3]}` : ''
+    }
+    br?.addEventListener('pointerover', showTip)
+    br?.addEventListener('pointerleave', () => tl && (tl.textContent = ''))
+    br?.addEventListener('focusin', showTip)
+    br?.addEventListener('focusout', () => tl && (tl.textContent = ''))
+    br?.addEventListener('click', (e) => {
+      const id = (e.target as Element).closest?.<HTMLElement>('[data-bridge-target]')?.dataset.bridgeTarget
+      if (id) {
+        pinned = id
+        draw(id)
+        wash(id)
+      }
+    })
+    lBtns.forEach((b) => b.addEventListener('click', () => setLens(b.dataset.lensButton === 'stack' ? 'stack' : 'domain')))
+    const prev = (id: string | null) => draw(id || pinned)
+    spots.forEach((s) => {
+      const id = s.dataset.hotspot ?? d0
+      s.addEventListener('pointerenter', () => prev(id))
+      s.addEventListener('pointerleave', () => prev(null))
+      s.addEventListener('focus', () => prev(id))
+      s.addEventListener('blur', () => prev(null))
+      s.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || pinned === id) return
+        e.preventDefault()
+        pinned = id
+        draw(id)
+        wash(id)
       })
     })
-
-    // Draw the graph once it is about to enter the viewport.
-    const root = chart
+    chips.forEach((ch) => {
+      const id = ch.dataset.chip ?? d0
+      ch.addEventListener('focus', () => draw(id))
+      ch.addEventListener('click', () => {
+        pinned = id
+        draw(id)
+        wash(id)
+      })
+    })
+    const init = byId.get(d0)
+    if (init) drawBridges(init)
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            chart.classList.add('is-live')
+        (es) => {
+          if (es.some((e) => e.isIntersecting)) {
+            c.classList.add('is-live')
             io.disconnect()
           }
         },
         { rootMargin: '120px 0px' },
       )
-      io.observe(root)
-    } else {
-      chart.classList.add('is-live')
-    }
+      io.observe(c)
+    } else c.classList.add('is-live')
   }
 </script>

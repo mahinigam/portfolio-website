@@ -226,6 +226,19 @@ test.describe('Ink-drop and stipple system', () => {
     const activeEdges = await chart.locator('.chart-edge.is-active').count()
     expect(activeEdges).toBeGreaterThan(0)
 
+    // Bridge pills show shared-tool links for GitPolis.
+    await expect(chart.locator('[data-readout-bridges] [data-bridge-target]').first()).toBeVisible()
+
+    // Switching layout lens updates aria-pressed and data-lens.
+    const stackBtn = chart.locator('[data-lens-button="stack"]')
+    const domainBtn = chart.locator('[data-lens-button="domain"]')
+    await stackBtn.click()
+    await expect(chart).toHaveAttribute('data-lens', 'stack')
+    await expect(stackBtn).toHaveAttribute('aria-pressed', 'true')
+    await expect(domainBtn).toHaveAttribute('aria-pressed', 'false')
+    await domainBtn.click()
+    await expect(chart).toHaveAttribute('data-lens', 'domain')
+
     // Moving the pointer off keeps GitPolis pinned.
     await page.mouse.move(10, 10)
     await expect(chart.locator('[data-readout-name]')).toHaveText('GitPolis')

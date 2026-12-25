@@ -844,8 +844,70 @@ a {
 }
 
 /* ------------------------------------------------------------------ */
-/* Atlas chart                                                          */
+/* Atlas chart — Astrolabe Constellation                                */
 /* ------------------------------------------------------------------ */
+
+.lens-btn {
+  color: var(--muted);
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.lens-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.chart-axis {
+  stroke: var(--line-strong);
+  stroke-opacity: 0.45;
+  stroke-width: 0.75;
+  stroke-dasharray: 2 5;
+}
+
+.chart-ring {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-opacity: 0.55;
+  stroke-width: 0.85;
+  stroke-dasharray: 3 4;
+}
+
+.chart-ring--outer {
+  stroke-opacity: 0.8;
+  stroke-dasharray: none;
+}
+
+.chart-tick {
+  stroke: var(--line-strong);
+  stroke-opacity: 0.7;
+  stroke-width: 0.85;
+}
+
+.chart-tick--cardinal {
+  stroke: var(--ink);
+  stroke-opacity: 0.45;
+  stroke-width: 1.1;
+}
+
+.chart-center-dot {
+  fill: var(--ink);
+  fill-opacity: 0.4;
+}
+
+.chart-domain-labels,
+.chart-orbit-labels {
+  transition: opacity 260ms var(--ease-out);
+}
+
+.atlas-chart[data-lens='domain'] .chart-orbit-labels {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.atlas-chart[data-lens='stack'] .chart-domain-labels {
+  opacity: 0;
+  pointer-events: none;
+}
 
 .chart-hotspot {
   position: absolute;
@@ -855,6 +917,7 @@ a {
   transform: translate(-50%, -50%);
   border-radius: 999px;
   cursor: pointer;
+  transition: left 420ms var(--ease-out), top 420ms var(--ease-out);
 }
 
 .chart-hotspot:focus-visible {
@@ -864,27 +927,58 @@ a {
 
 .chart-edge {
   stroke: var(--ink);
-  stroke-opacity: 0.14;
-  stroke-width: 1;
+  stroke-opacity: 0.13;
+  stroke-width: 0.9;
   transition:
     stroke 200ms var(--ease-out),
     stroke-opacity 200ms var(--ease-out),
-    stroke-width 200ms var(--ease-out);
+    stroke-width 200ms var(--ease-out),
+    d 420ms var(--ease-out);
+}
+
+.chart-edge--w2 {
+  stroke-opacity: 0.18;
+  stroke-width: 1.25;
+}
+
+.chart-edge--w3 {
+  stroke-opacity: 0.24;
+  stroke-width: 1.75;
 }
 
 .chart-edge.is-active {
   stroke: var(--accent);
-  stroke-opacity: 0.82;
-  stroke-width: 1.45;
+  stroke-opacity: 0.85;
+  stroke-width: 1.25;
+}
+
+.chart-edge--w2.is-active {
+  stroke-width: 1.85;
+}
+
+.chart-edge--w3.is-active {
+  stroke-width: 2.6;
+}
+
+.chart-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.chart-node.is-dimmed {
+  opacity: 0.42;
 }
 
 .chart-node-dot {
   fill: var(--ink);
-  fill-opacity: 0.62;
+  fill-opacity: 0.65;
   transition:
     fill 200ms var(--ease-out),
     fill-opacity 200ms var(--ease-out),
-    r 200ms var(--ease-out);
+    r 200ms var(--ease-out),
+    cx 420ms var(--ease-out),
+    cy 420ms var(--ease-out);
 }
 
 .chart-node.is-active .chart-node-dot {
@@ -895,7 +989,10 @@ a {
 
 .chart-node-label {
   fill: var(--muted);
-  transition: fill 200ms var(--ease-out);
+  transition:
+    fill 200ms var(--ease-out),
+    x 420ms var(--ease-out),
+    y 420ms var(--ease-out);
 }
 
 .chart-node.is-active .chart-node-label {
@@ -905,11 +1002,18 @@ a {
 
 .chart-node-ring {
   opacity: 0;
-  transition: opacity 200ms var(--ease-out);
+  transition:
+    opacity 200ms var(--ease-out),
+    cx 420ms var(--ease-out),
+    cy 420ms var(--ease-out);
 }
 
 .chart-node.is-active .chart-node-ring {
   opacity: 1;
+}
+
+.bridge-pill {
+  transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
 
 .js .atlas-chart:not(.is-live) .chart-edge,
@@ -928,6 +1032,10 @@ a {
 .atlas-chart.is-live .chart-cluster {
   opacity: 0;
   animation: node-in 520ms var(--ease-out) var(--node-delay, 360ms) forwards;
+}
+
+.atlas-chart.is-live .chart-node.is-dimmed {
+  animation-name: node-in-dimmed;
 }
 
 .atlas-chart.is-live .chart-cluster {
@@ -951,9 +1059,15 @@ a {
   }
 }
 
-.chart-node {
-  transform-box: fill-box;
-  transform-origin: center;
+@keyframes node-in-dimmed {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 0.42;
+    transform: scale(1);
+  }
 }
 
 .chart-chip {
@@ -965,6 +1079,19 @@ a {
   border-bottom-color: var(--accent);
   background: var(--surface);
   color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-hotspot,
+  .chart-edge,
+  .chart-node,
+  .chart-node-dot,
+  .chart-node-label,
+  .chart-node-ring,
+  .chart-domain-labels,
+  .chart-orbit-labels {
+    transition: none;
+  }
 }
 
 /* ------------------------------------------------------------------ */

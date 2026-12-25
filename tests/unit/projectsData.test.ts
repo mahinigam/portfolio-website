@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { domainCounts, domains, featuredProjects, liveCount, projectsData } from '../../src/data/projectsData.ts'
-import { CLUSTER_LABELS, POSITIONS, buildEdges } from '../../src/data/chartLayout.ts'
+import {
+  CHART_SIZE,
+  CLUSTER_LABELS,
+  POSITIONS,
+  STACK_POSITIONS,
+  buildEdges,
+} from '../../src/data/chartLayout.ts'
 
 test('includes GitPolis, ArchAtlas, Breakpoint and excludes AutoNote and Chemiverse', () => {
   const ids = projectsData.map(({ id }) => id)
@@ -51,11 +57,23 @@ test('domains, featured picks, and live count agree with the register', () => {
     domainCounts.reduce((total, domain) => total + domain.count, 0),
     projectsData.length,
   )
+  const counts = Object.fromEntries(domainCounts.map((d) => [d.id, d.count]))
+  assert.deepEqual(counts, { ml: 3, data: 3, interface: 3, systems: 2 })
+  const atlasIntel = projectsData.find(({ id }) => id === 'atlas-intelligence')
+  assert.equal(atlasIntel?.domain, 'interface')
 })
 
-test('chart layout covers every project and produces shared-tool edges', () => {
+test('chart layout covers every project and produces weighted shared-tool edges', () => {
   for (const project of projectsData) {
-    assert.ok(POSITIONS[project.id], `missing chart position for ${project.id}`)
+    for (const [label, map] of [
+      ['domain', POSITIONS],
+      ['stack', STACK_POSITIONS],
+    ] as const) {
+      const pos = map[project.id]
+      assert.ok(pos, `missing ${label} chart position for ${project.id}`)
+      assert.ok(pos.x >= 0 && pos.x <= CHART_SIZE.width, `${label} x out of bounds for ${project.id}`)
+      assert.ok(pos.y >= 0 && pos.y <= CHART_SIZE.height, `${label} y out of bounds for ${project.id}`)
+    }
     assert.ok(CLUSTER_LABELS[project.domain], `missing cluster label for ${project.domain}`)
   }
 
@@ -65,7 +83,8 @@ test('chart layout covers every project and produces shared-tool edges', () => {
   for (const edge of edges) {
     assert.ok(POSITIONS[edge.a], `edge references unknown project ${edge.a}`)
     assert.ok(POSITIONS[edge.b], `edge references unknown project ${edge.b}`)
-    assert.ok(edge.shared >= 2 || edge.path.length > 0)
+    assert.equal(edge.sharedTools.length, edge.shared)
+    assert.ok(edge.weight === 1 || edge.weight === 2 || edge.weight === 3)
   }
 })
 
