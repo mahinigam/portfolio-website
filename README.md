@@ -1,5 +1,15 @@
 # Mahi Nigam — Systems, made legible
 
+<p align="center">
+  <a href="https://portfolio-website-gray-iota-78.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/portfolio-website-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/portfolio-website-light.svg" />
+      <img alt="portfolio-website — adaptive editorial SVG plate" src="./assets/portfolio-website-light.svg" width="100%" />
+    </picture>
+  </a>
+</p>
+
 A portfolio of eleven systems, read as an atlas. One editorial surface: a navigable chart, three featured plates, a filterable index, and a page for every system. Each project is drawn from its own data rather than illustrated with stock imagery.
 
 Built with **Astro 7**, **React 19 islands**, **TypeScript**, and **Tailwind CSS v4**. Static HTML first: the home page and all eleven case studies are generated at build time, and JavaScript only loads for the few controls that need it.

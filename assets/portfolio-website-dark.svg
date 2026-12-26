@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-label="Portfolio Website Golden-Ratio Swiss Layout Grid">
+  <defs>
+    <linearGradient id="bg-dark" x1="0" y1="0" x2="0" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D1117"/>
+      <stop offset="100%" stop-color="#0B1018"/>
+    </linearGradient>
+    <pattern id="dots-dark" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#334155" fill-opacity="0.45"/>
+    </pattern>
+    
+    <linearGradient id="phiGrad-dark" x1="270" y1="536" x2="930" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="55%" stop-color="#F7CE5B"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+    <radialGradient id="phiHalo-dark" cx="774" cy="440" r="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7CE5B" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#F7CE5B" stop-opacity="0"/>
+    </radialGradient>
+  
+    <style>
+      .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      
+      .phi-bead {
+        offset-path: path("M 270,536 A 408,408 0 0,1 678,128 A 252,252 0 0,1 930,380 A 156,156 0 0,1 774,536 A 96,96 0 0,1 678,440 A 60,60 0 0,1 738,380 A 36,36 0 0,1 774,416");
+        animation: phiRun 9.5s ease-in-out infinite alternate;
+      }
+      @keyframes phiRun {
+        from { offset-distance: 4%; }
+        to   { offset-distance: 96%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .phi-bead { animation: none; offset-distance: 38%; }
+      }
+  
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="620" rx="20" fill="url(#bg-dark)"/>
+  <rect x="0" y="0" width="1200" height="620" rx="20" fill="url(#dots-dark)" opacity="0.55"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="618.5" rx="19.25" fill="none" stroke="#94A3B8" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  
+  <circle cx="774" cy="440" r="140" fill="url(#phiHalo-dark)"/>
+
+  <!-- Outer Golden Frame -->
+  <rect x="270" y="128" width="660" height="408" rx="6" fill="#0D1117" fill-opacity="0.65" stroke="#475569" stroke-opacity="0.5700000000000001" stroke-width="1.4"/>
+
+  <!-- Subtle 12-Column Swiss Grid Inside -->
+  <g stroke="#475569" stroke-opacity="0.18" stroke-width="0.7">
+    <line x1="325.0" y1="128" x2="325.0" y2="536"/><line x1="380.0" y1="128" x2="380.0" y2="536"/><line x1="435.0" y1="128" x2="435.0" y2="536"/><line x1="490.0" y1="128" x2="490.0" y2="536"/><line x1="545.0" y1="128" x2="545.0" y2="536"/><line x1="600.0" y1="128" x2="600.0" y2="536"/><line x1="655.0" y1="128" x2="655.0" y2="536"/><line x1="710.0" y1="128" x2="710.0" y2="536"/><line x1="765.0" y1="128" x2="765.0" y2="536"/><line x1="820.0" y1="128" x2="820.0" y2="536"/><line x1="875.0" y1="128" x2="875.0" y2="536"/>
+  </g>
+
+  <!-- Golden Subdivisions -->
+  <rect x="270" y="128" width="408" height="408" fill="#60A5FA" fill-opacity="0.035" stroke="#60A5FA" stroke-opacity="0.45" stroke-width="1.1"/>
+  <rect x="678" y="128" width="252" height="252" fill="#34D399" fill-opacity="0.04" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.1"/>
+  <rect x="774" y="380" width="156" height="156" fill="#F7CE5B" fill-opacity="0.05" stroke="#F7CE5B" stroke-opacity="0.52" stroke-width="1.1"/>
+  <rect x="678" y="440" width="96" height="96" fill="#A78BFA" fill-opacity="0.05" stroke="#A78BFA" stroke-opacity="0.52" stroke-width="1.0"/>
+  <rect x="678" y="380" width="60" height="60" fill="#FB7185" fill-opacity="0.06" stroke="#FB7185" stroke-opacity="0.55" stroke-width="1.0"/>
+  <rect x="738" y="380" width="36" height="36" fill="#60A5FA" fill-opacity="0.08" stroke="#60A5FA" stroke-opacity="0.58" stroke-width="0.9"/>
+
+  <!-- Minimal Wireframe Editorial Content Blocks -->
+  <g transform="translate(304, 170)">
+    <rect x="0" y="0" width="94" height="7" rx="2" fill="#60A5FA" fill-opacity="0.45"/>
+    <rect x="0" y="20" width="248" height="22" rx="3" fill="#F1F5F9" fill-opacity="0.22"/>
+    <rect x="0" y="50" width="186" height="22" rx="3" fill="#F1F5F9" fill-opacity="0.16"/>
+    <rect x="0" y="88" width="286" height="8" rx="2" fill="#8B949E" fill-opacity="0.28"/>
+    <rect x="0" y="104" width="240" height="8" rx="2" fill="#8B949E" fill-opacity="0.22"/>
+    <rect x="0" y="130" width="108" height="26" rx="5" fill="#60A5FA" fill-opacity="0.2" stroke="#60A5FA" stroke-opacity="0.55" stroke-width="1"/>
+  </g>
+
+  <!-- Right-Top Minimal Card Wireframe -->
+  <g transform="translate(704, 156)">
+    <rect x="0" y="0" width="200" height="96" rx="4" fill="#34D399" fill-opacity="0.08" stroke="#34D399" stroke-opacity="0.35" stroke-width="1"/>
+    <rect x="0" y="114" width="140" height="9" rx="2" fill="#F1F5F9" fill-opacity="0.18"/>
+    <rect x="0" y="131" width="182" height="7" rx="2" fill="#8B949E" fill-opacity="0.24"/>
+    <rect x="0" y="145" width="128" height="7" rx="2" fill="#8B949E" fill-opacity="0.2"/>
+  </g>
+
+  <!-- Fibonacci Ratio Marks -->
+  <text x="474" y="518" text-anchor="middle" class="mono" font-size="10" fill="#60A5FA" font-weight="600">1.000 · HERO</text>
+  <text x="804" y="366" text-anchor="middle" class="mono" font-size="9.5" fill="#34D399" font-weight="600">0.618 · INDEX</text>
+  <text x="852" y="520" text-anchor="middle" class="mono" font-size="9" fill="#F7CE5B" font-weight="600">0.382</text>
+
+  <!-- Fibonacci Spiral Arc -->
+  <path d="M 270,536 A 408,408 0 0,1 678,128 A 252,252 0 0,1 930,380 A 156,156 0 0,1 774,536 A 96,96 0 0,1 678,440 A 60,60 0 0,1 738,380 A 36,36 0 0,1 774,416" fill="none" stroke="url(#phiGrad-dark)" stroke-width="2.9" stroke-linecap="round"/>
+
+  <!-- Animated Focal Bead -->
+  <g class="phi-bead">
+    <circle r="9.5" fill="#F7CE5B" fill-opacity="0.25"/>
+    <circle r="4.2" fill="#F7CE5B" stroke="#161B22" stroke-width="1.8"/>
+  </g>
+
+  <!-- Architectural Dimension Lines -->
+  <g stroke="#8B949E" stroke-opacity="0.55" stroke-width="1">
+    <line x1="270" y1="112" x2="930" y2="112"/>
+    <line x1="270" y1="106" x2="270" y2="118"/>
+    <line x1="930" y1="106" x2="930" y2="118"/>
+    <line x1="252" y1="128" x2="252" y2="536"/>
+    <line x1="246" y1="128" x2="258" y2="128"/>
+    <line x1="246" y1="536" x2="258" y2="536"/>
+  </g>
+  <rect x="558" y="104" width="84" height="15" fill="#0D1117"/>
+  <text x="600" y="115.5" text-anchor="middle" class="mono" font-size="9.5" fill="#CBD5E1">w = 660 (φ)</text>
+  <text transform="translate(242, 332) rotate(-90)" text-anchor="middle" class="mono" font-size="9.5" fill="#CBD5E1">h = 408 (1.0)</text>
+
+  <!-- Callouts -->
+  <g>
+    <polyline points="930,316 964,188 996,188" fill="none" stroke="#F7CE5B" stroke-width="1.05" stroke-opacity="0.78"/>
+    <text x="1004" y="184" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.08em" fill="#F7CE5B">GOLDEN SPIRAL</text>
+    <text x="1004" y="198" class="mono" font-size="9.5" fill="#8B949E">φ = (1 + √5) / 2</text>
+  </g>
+  <g>
+    <polyline points="802,432 964,458 996,458" fill="none" stroke="#FB7185" stroke-width="1.05" stroke-opacity="0.78"/>
+    <text x="1004" y="454" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.08em" fill="#FB7185">FOCAL POLE</text>
+    <text x="1004" y="468" class="mono" font-size="9.5" fill="#8B949E">harmonic eye-line</text>
+  </g>
+  
+
+  <g transform="translate(36, 38)">
+    <text x="0" y="0" class="mono" font-size="10" font-weight="600" letter-spacing="0.16em" fill="#8B949E">FIG. 25 — DEEP OBSERVATORY</text>
+    <text x="0" y="24" class="sans" font-size="20" font-weight="700" letter-spacing="-0.02em" fill="#F1F5F9">Golden-Ratio Swiss Layout Grid</text>
+    <text x="0" y="42" class="mono" font-size="11" fill="#CBD5E1">a / b = (a + b) / a = φ ≈ 1.618  ·  12-col editorial frame</text>
+  </g>
+
+  <g transform="translate(1164, 42)" text-anchor="end">
+    <text x="0" y="0" class="mono" font-size="10" font-weight="600" letter-spacing="0.12em" fill="#8B949E">LAYOUT &apos;SWISS &apos;FIBONACCI</text>
+    <text x="0" y="18" class="mono" font-size="11" fill="#CBD5E1">φ = <tspan fill="#F7CE5B" font-weight="700">1.618</tspan> · cols = <tspan fill="#60A5FA" font-weight="700">12</tspan> · swiss grid</text>
+  </g>
+
+  <g transform="translate(36, 592)" class="mono" font-size="10" fill="#CBD5E1">
+    
+    <rect x="0" y="-8" width="10" height="9" rx="1.5" fill="#60A5FA" fill-opacity="0.75"/>
+    <text x="16" y="0">Hero Ratio</text>
+    <rect x="102" y="-8" width="10" height="9" rx="1.5" fill="#34D399" fill-opacity="0.75"/>
+    <text x="118" y="0">Index Module</text>
+    <rect x="218" y="-8" width="10" height="9" rx="1.5" fill="#F7CE5B" fill-opacity="0.75"/>
+    <text x="234" y="0">Spiral Pivot</text>
+    <line x1="334" y1="-3.5" x2="356" y2="-3.5" stroke="#FB7185" stroke-width="2.2"/>
+    <text x="364" y="0">Fibonacci Arc</text>
+  
+  </g>
+
+  <text x="1164" y="592" text-anchor="end" class="mono" font-size="10" letter-spacing="0.06em" fill="#8B949E">github.com/mahinigam/portfolio-website</text>
+</svg>
